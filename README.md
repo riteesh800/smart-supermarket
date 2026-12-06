@@ -193,8 +193,9 @@ flowchart TB
 
 ### 2. Home Landing Portal & Feature Spotlight
 
-- **Use & Why Needed:** Serves as the starting entry point on every visit (`HomePage.jsx`), letting users see live table counts (`Products`, `Customers`, `Sales`, `Inventory`), inspect all 12 platform capabilities via an interactive auto-playing feature carousel, generate demo data in 1 click, or jump straight to CSV upload.
-- **How It Works:** Tracks live `has_data` status via `/api/upload/status`, displays clean blueprint placeholders when no data is loaded (so visitors never mistake empty state for live store data), and unlocks the executive dashboard upon data ingestion.
+- **What This Feature Does:** Displays the live store status strip (`Products`, `Customers`, `Sales Records`, `Inventory SKUs`), an interactive 12-card **Feature Spotlight** carousel (with auto-play, pause-on-hover, previous/next arrows, `[• • •]` jump dots, and live vs. blueprint preview mockups), a 12-feature grid, a 3-step workflow guide, and quick-action CTAs (`Generate Demo Data`, `Upload Your CSV`, `Open Executive Dashboard`).
+- **Use & Why Needed:** Serves as the starting entry point on every visit (`HomePage.jsx`), letting store operators immediately see whether data is active or in clean standby mode, inspect platform capabilities, and launch any module in 1 click.
+- **How It Works:** Polls `/api/upload/status` for live `has_data` and `table_counts`, renders clean blueprint placeholders when `has_data` is false (so visitors never mistake empty state for live store data), and unlocks navigation to analytics panels once data is loaded.
 
 ---
 
@@ -217,8 +218,9 @@ flowchart TB
 
 ### 4. Executive AI Dashboard
 
-- **Use & Why Needed:** Gives store leadership an instant real-time health snapshot in one screen without digging through individual operational tabs.
-- **Exact Math & Basis (`routes/ml.py` -> `/api/dashboard/summary`):**
+- **What This Feature Does:** Renders 6 store-wide KPI cards (`Total Revenue`, `Total Profit` with margin %, `Customers`, `Transactions` with basket count & average basket value, `Low Stock Alerts`, and `Top Category`), a **60-Day Daily Revenue Area Sparkline**, a **Monthly Revenue Bar Chart** with interactive hover highlights, a **Top 10 Products** leaderboard table, and a **Low Stock Alerts** grid (up to 12 urgent SKUs showing current stock vs. reorder point and dynamic CSV column explanations).
+- **Use & Why Needed:** Gives store leadership an instant real-time financial and operational health snapshot on a single screen without digging through individual operational tabs.
+- **Exact Math & Basis (`DashboardOverview.jsx` & `routes/ml.py` -> `/api/dashboard/summary`):**
   - **Total Revenue:** $\sum \text{sales.total price}$
   - **Total Wholesale Cost:** $\sum (\text{quantity} \times \text{COALESCE}(\text{cost},\ \text{price} \times 0.55,\ \text{unit price} \times 0.55,\ 0))$
     *(When wholesale `cost` is missing from uploaded CSVs, SmartMart assumes a 55% COGS baseline = 45% retail markup.)*
@@ -234,6 +236,7 @@ flowchart TB
 
 ### 5. Inventory Management (Low Stock, Perishable Expiry & Dead Stock / Slow-Mover Handling)
 
+- **What This Feature Does:** Provides 4 KPI cards (`Total Products`, `Low Stock`, `Expiring Soon`, `Categories`) plus an **Add Product** modal (`+ New Product` with name, category, unit, price, wholesale cost, supplier, shelf life, initial stock, and reorder point), **Stock by Category** bar chart, **Product Distribution** donut chart, **Expiring Soon** perishable alert grid (showing days remaining or expired days), **Low Stock Alerts** cards with **1-click Restock** buttons, and a paginated **Master Product Directory** (`50` items/page) with debounced search (`300ms`), category filter dropdown, color-coded stock progress bars, `Low`/`OK` status badges, and warehouse aisle locations.
 - **Use & Why Needed:** Inventory ties up working capital. Holding too little causes **stockouts** (lost revenue); holding too much or failing to rotate stock creates **spoilage** and **dead stock** (unsold capital sitting on shelves).
 - **Sub-Features, Math & Decision Basis (`routes/inventory.py`, `InventoryPanel.jsx`, `dynamic_pricing.py`, `chatbot.py`):**
 
@@ -319,8 +322,10 @@ flowchart TB
 
 ### 6. Sales Insights & Transaction Analytics
 
-- **Use & Why Needed:** Tracks cash flow velocity, identifies hero products driving the top 20% of revenue, and breaks down department contributions.
-- **Exact Math & Basis (`routes/sales.py`):**
+- **What This Feature Does:** Displays 4 KPI cards (`Total Revenue`, `Transactions`, `Avg Daily Revenue`, `Top Product`), an interactive **Revenue Trend Line Chart** with a **Daily / Monthly** view toggle, a **Best Selling Products** top-15 leaderboard (showing rank, category badge, quantity sold, and revenue), and a **Revenue by Category** donut chart.
+- **Use & Why Needed:** Tracks cash flow velocity, identifies hero products driving the bulk of revenue, and breaks down department-level sales contributions.
+- **Exact Math & Basis (`SalesInsightsPanel.jsx` & `routes/sales.py`):**
+  - **Average Daily Revenue:** Computed as $\frac{\sum \text{daily revenue}}{\text{number of active sales days}}$.
   - **Daily & Monthly Revenue (`/api/sales/revenue`):** Groups `sales` by `SUBSTR(timestamp, 1, 10)` (day) and `SUBSTR(timestamp, 1, 7)` (month), computing `SUM(total_price)`, `COUNT(*)` transactions, and `SUM(quantity)` units.
   - **Best Sellers (`/api/sales/best-sellers`):** Ranks top 20 products descending by `SUM(total_price)` alongside `SUM(quantity)` and `COUNT(sale_id)`.
   - **Sales by Category (`/api/sales/by-category`):** Aggregates revenue, units, transaction count, and average line-item value (`AVG(total_price)`) per category.
@@ -329,6 +334,7 @@ flowchart TB
 
 ### 7. Sales Heatmap, Payment Breakdown & Category Profit Margins
 
+- **What This Feature Does:** Displays 4 KPI cards (`Total Profit`, `Overall Margin %`, `Payment Methods`, `Peak Hours` window), a **7-Day × 24-Hour Sales Volume Heatmap Grid** (with hover tooltips showing exact hour/day sales counts and a 5-step color intensity legend), a **Payment Methods** donut chart, a **Profit Margin by Category** bar chart, and a detailed category financial breakdown table.
 - **Use & Why Needed:** Enables data-driven cashier shift scheduling, checkout lane planning, payment-processor fee optimization, and category P&L auditing.
 - **Exact Math & Basis (`routes/sales.py` & `SalesHeatmapPanel.jsx`):**
   - **7 $\times$ 24 Hourly Footfall Heatmap (`/api/sales/hourly-heatmap`):**
@@ -354,8 +360,9 @@ flowchart TB
 
 ### 8. Customer Analytics, RFM Segmentation, Demographics & Retention
 
+- **What This Feature Does:** Displays 5 behavioral segment KPI cards (`Champions`, `Loyal`, `Potential`, `At Risk`, `Lost`), a **Customer Segments** donut chart, a 3D **RFM Scatter Plot** (X = Frequency, Y = Monetary spend, bubble size `ZAxis` = Recency, color-coded by segment), **Age Distribution** bar chart, **Membership Tiers** donut chart, **Monthly Active Customers (Retention)** line chart, a **Top Customers** directory table, **1-click Export CSV** download (`customers_export.csv`), and an **+ Add Customer** modal (first/last name, age, gender, tier, email).
 - **Use & Why Needed:** Acquiring new shoppers costs more than retaining existing ones. Dividing customers into behavioral segments allows targeted loyalty rewards for VIPs and automated win-back offers before high-value shoppers churn.
-- **Exact Math & Basis (`customer_segmentation.py` & `routes/customers.py`):**
+- **Exact Math & Basis (`CustomerAnalyticsPanel.jsx`, `customer_segmentation.py` & `routes/customers.py`):**
   - **RFM Extraction:** Computed from `sales` using `reference_date = max(sales.date)`:
     - **Recency ($R$):** $(t_{\text{ref}} - t_{\text{last purchase}})$ in days (lower = more recent).
     - **Frequency ($F$):** $\text{COUNT}(\text{DISTINCT sale id})$ per customer.
@@ -369,8 +376,10 @@ flowchart TB
 
 ### 9. Supplier & Logistics Hub
 
+- **What This Feature Does:** Displays 4 procurement KPI cards (`Total Suppliers`, `Avg Reliability %`, `Products Supplied`, `Avg Lead Time` in days), a horizontal **Revenue Generated by Supplier** bar chart, a **Products Supplied** bar chart per vendor, and a **Supplier Performance Scoreboard** table showing contact email, color-coded lead-time badges (`<= 3d` green, `4–5d` amber, `> 5d` red), visual reliability progress bars (`>= 90%` green, `>= 85%` amber, `< 85%` red), categories covered, revenue generated, and units sold.
 - **Use & Why Needed:** Prevents single-vendor dependency, tracks delivery delays (lead time), and pairs revenue contribution with vendor reliability to strengthen contract negotiations.
-- **Exact Math & Basis (`routes/suppliers.py`):**
+- **Exact Math & Basis (`SupplierPanel.jsx` & `routes/suppliers.py`):**
+  - **Normalized Reliability (`normRel`):** Accepts either `0.0–1.0` decimals or `0–100` percentages (`score > 1 ? score / 100 : score`) before computing store-wide `Avg Reliability %`.
   - **Catalog Coverage (`/api/suppliers`):** Left-joins `suppliers` with `products` on `supplier_id` to report `products_supplied`, `lead_time_days`, and `reliability_score` (ordered descending by reliability).
   - **Vendor Revenue Performance (`/api/suppliers/performance`):** 3-table join (`suppliers` $\rightarrow$ `products` $\rightarrow$ `sales`) calculating `products_supplied`, `categories_covered`, `total_revenue_generated`, and `total_units_sold` per vendor.
 
@@ -378,8 +387,9 @@ flowchart TB
 
 ### 10. Machine Learning Demand Forecasting
 
+- **What This Feature Does:** Lets managers switch between product categories via color-coded **Category Tabs** to view a combined **Actual vs. 30-Day Predicted Demand Line Chart** (solid cyan line for up to 90 days of historical actuals seamlessly joined to a dashed amber 30-day prediction line), a scrollable **30-Day Daily Forecast Table**, and a **Model Summary** card showing the active algorithm (`HOLT WINTERS`, `SARIMAX`, or `SEASONAL NAIVE`), forecast horizon, category count, and historical window length.
 - **Use & Why Needed:** Supermarket demand fluctuates strongly by day of week (weekend grocery rushes) and overall trend. Predicting 30-day category demand lets procurement schedule replenishment before stockouts occur.
-- **Exact Pipeline (`demand_forecast.py` & `routes/ml.py`):**
+- **Exact Pipeline (`DemandForecastPanel.jsx`, `demand_forecast.py` & `routes/ml.py`):**
   1. Aggregates daily `quantity` per category and reindexes onto a continuous calendar grid (`freq="D"`), filling zero-sale gaps with `0` so time-series seasonality remains aligned.
   2. Runs a **3-tier cascading model selection strategy** for 30 future days (`steps=30`), clamping predictions at $\ge 0$:
      - **Tier 1 (Primary, $n \ge 14$ days):** `Holt-Winters Exponential Smoothing` (`trend="add"`, `seasonal="add"`, `seasonal_periods=7`, `initialization_method="estimated"`).
@@ -390,8 +400,9 @@ flowchart TB
 
 ### 11. AI Product Recommendations (Market Basket Analysis)
 
+- **What This Feature Does:** Displays 4 KPI cards (`Restock Suggestions`, `Price Increase` count, `Price Decrease` count, `Association Rules` count), a **Product Suggestions** list showing co-purchased items with category badges and Lift multipliers, an **Association Rules (`If Buys -> Then Buys`)** table showing Confidence % and Lift scores, and an actionable **Dynamic Pricing Suggestions** table filtering only non-`Hold` price adjustments with rationale and confidence progress bars.
 - **Use & Why Needed:** Discovers hidden item affinities ("customers who buy Item A also buy Item B") to power end-cap shelf placement, cross-selling suggestions, and promotional combo bundles.
-- **Exact Math & Basis (`recommender.py` & `routes/ml.py`):**
+- **Exact Math & Basis (`RecommendationsPanel.jsx`, `recommender.py` & `routes/ml.py`):**
   - **3-Tier Basket Construction (`build_baskets`):** Groups line items by `basket_id` ($\ge 2$ items); if absent, falls back to `(customer_id, date)` or 15-minute checkout timestamp windows (`floor("15min")`).
   - **Dynamic Support Thresholds:**
     - Minimum item frequency: $\max(2,\ \lfloor 0.005 \times N_{\text{baskets}} \rfloor)$
@@ -417,8 +428,9 @@ flowchart TB
 
 ### 12. Dynamic AI Pricing & Dead-Stock Clearance Engine
 
+- **What This Feature Does:** Displays 4 KPI cards (`Price Increases`, `Price Decreases`, `Hold / No Change`, `Avg Change %`), a **Price Change Distribution** bar chart bucketing SKUs into 7 percentage-delta ranges (`< -10%`, `-10% to -5%`, `-5% to 0%`, `0%`, `0% to +5%`, `+5% to +10%`, `> +10%`), interactive filter tabs (`All`, `Increase`, `Decrease`, `Hold`), and an **Algorithmic Pricing Workbench** table showing current price, suggested price, % delta badge, action tag, plain-English reason, stock count, days of stock left, and confidence bar.
 - **Use & Why Needed:** Static pricing leaves margin on the table during high-demand/low-stock shortages and lets overstocked/perishable goods turn into dead stock.
-- **Exact Decision Rules & Math (`dynamic_pricing.py`):**
+- **Exact Decision Rules & Math (`DynamicPricingPanel.jsx` & `dynamic_pricing.py`):**
   - Computes 30-day recent demand ($Q_{30}$), historical average daily velocity ($\bar{v}$), and `days_remaining = current_stock / avg_daily`:
     1. **Scarcity Markup (`Increase`, +5% to +15%, confidence `0.80`):**
        When $\text{stock} \le \text{reorder point}$ and $Q_{30} > 20 \cdot \bar{v}$:
@@ -443,8 +455,9 @@ flowchart TB
 
 ### 13. Anomaly & Fraud Detection
 
+- **What This Feature Does:** Displays 4 KPI cards (`Total Anomalies`, `Sales Spikes`, `Sales Drops`, active `Model`), a **Sales Timeline with Detected Anomalies** line chart highlighting outlier days with red dots (`ReferenceDot`) across the last 60 days, and an **Anomaly Details** forensic audit table listing date, Spike/Drop badge, High/Medium severity badge, actual sales, 7-day rolling average, signed rupee deviation, and transaction count.
 - **Use & Why Needed:** Catches POS register crashes, power/network outages (sudden drops), cashier scanning errors, bulk wholesale sweeps, or viral surges (sudden spikes) that distort averages.
-- **Exact Math & Features (`anomaly_detection.py`):**
+- **Exact Math & Features (`AnomaliesPanel.jsx` & `anomaly_detection.py`):**
   - Aggregates daily metrics: `total_sales`, `total_quantity`, `num_transactions`, `unique_products`, plus 7-day rolling baseline:
 
 ```math
@@ -462,6 +475,7 @@ flowchart TB
 
 ### 14. SmartBot v2 — Conversational AI Store Copilot
 
+- **What This Feature Does:** Provides an always-accessible floating chat drawer (`ChatBot.jsx`) where managers type natural-language store questions, click suggested follow-up prompt pills, and receive formatted text/markdown comparison tables plus embedded interactive Recharts (Line, Bar, Pie) directly inside chat bubbles.
 - **Use & Why Needed:** Lets store managers ask questions in plain English ("compare Dairy vs Bakery", "which items need restocking?", "revenue last month") and receive immediate SQL-backed metrics and interactive charts without navigating menus.
 - **How It Works (`routes/chatbot.py` & `ChatBot.jsx`):**
   - **Weighted Intent Scoring (`score_intent`):** Scores 25+ intents (revenue, monthly trends, best/worst sellers, low stock, expiring items, margins, supplier performance, peak hours, payment breakdown, RFM segments, category comparisons, product search) using regex patterns (`+3.0`), multi-word phrase matches (`+2.0 + 0.5 * words`), and token overlap (`+0.5 * overlap`) scaled by intent weight.
@@ -474,9 +488,10 @@ flowchart TB
 
 ### 15. Dynamic Feature Flags, Source Inspector & Glassmorphic UI System
 
+- **What This Feature Does:** Dynamically locks/unlocks sidebar modules with hover requirement popovers, attaches clickable **Source Inspector (`i`)** buttons to every KPI card and chart across all panels, and renders consistent glassmorphic alert/confirmation modals and crash-isolated error boundaries.
 - **Dynamic Feature Flags (`upload_handler.py` & `LockedFeaturePopover.jsx`):** Automatically activates or locks sidebar panels based on which tables and columns exist (`sales >= 10` rows for ML forecast/recommendations/anomalies; `customers` or `customer_id` for customer analytics; etc.). Hovering over any locked item explains the exact CSV file and columns required.
 - **Source Transparency (`SourceButton.jsx` & `constants/sources.js`):** Every KPI card and chart has an inspectable source badge showing its plain-English meaning, exact mathematical formula, database columns (dynamically resolved to the user's uploaded CSV column names via `ColumnMappingContext.jsx`), and retail use case.
-- **Custom Theme Dialogs & Error Boundaries (`ThemeDialog.jsx`, `ErrorBoundary.jsx`):** Replaces browser `alert`/`confirm` popups with keyboard-accessible glassmorphic modals and isolates panel crashes cleanly.
+- **Custom Theme Dialogs & Error Boundaries (`ThemeDialog.jsx`, `ErrorBoundary.jsx`):** Replaces browser `alert`/`confirm` popups with keyboard-accessible glassmorphic modals (`Enter` / `Escape`) and isolates panel crashes cleanly.
 
 ---
 
