@@ -1,693 +1,668 @@
-# 🏪 SmartMart AI — Enterprise Smart Supermarket Intelligence & Inventory System
+# SmartMart AI — Supermarket Decision Intelligence & Multi-Tenant Analytics Platform
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-19.1-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-8.0-646CFF.svg?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Recharts](https://img.shields.io/badge/Recharts-3.8-22b5bf.svg)](https://recharts.org/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.3%2B-F7931E.svg?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
-[![statsmodels](https://img.shields.io/badge/statsmodels-0.14%2B-blueviolet.svg)](https://www.statsmodels.org/)
-[![SQLite](https://img.shields.io/badge/SQLite-WAL%20Mode-003B57.svg?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-
-> **Version 3.0.0 — Portable Enterprise Edition**  
-> An end-to-end, full-stack supermarket intelligence platform combining **5 Machine Learning engines**, a high-performance **FastAPI backend**, an interactive **React 19 dashboard**, an intelligent **data-aware conversational chatbot (SmartBot v2)**, and a **universal CSV importer** capable of adapting to any retail or supermarket dataset in real time.
+SmartMart AI (v3.0.0 — Portable Enterprise Edition) is a full-stack retail analytics, inventory intelligence, and machine learning platform built with **FastAPI**, **React 19**, **PostgreSQL (Supabase) / SQLite**, and **5 automated ML engines**. It adapts to any uploaded supermarket CSV dataset via regex-based schema mapping, isolates every registered user's store data in a multi-tenant architecture, and embeds **SmartBot v2**, a data-aware conversational assistant that answers store queries with live SQL metrics and in-chat charts.
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
-- [Executive Summary](#-executive-summary)
-- [Key Architectural Highlights](#-key-architectural-highlights)
-- [System Architecture](#-system-architecture)
-- [Project Directory Structure](#-project-directory-structure)
-- [Machine Learning Engines & AI Modules](#-machine-learning-engines--ai-modules)
-  - [1. Demand Forecasting (Holt-Winters & SARIMAX)](#1-demand-forecasting-holt-winters--sarimax)
-  - [2. Customer Segmentation (RFM + K-Means)](#2-customer-segmentation-rfm--k-means)
-  - [3. Product Recommendations (Apriori Association Rules)](#3-product-recommendations-apriori-association-rules)
-  - [4. Sales Anomaly Detection (Isolation Forest)](#4-sales-anomaly-detection-isolation-forest)
-  - [5. Dynamic Pricing Engine (Demand Velocity & Stock Health)](#5-dynamic-pricing-engine-demand-velocity--stock-health)
-- [SmartBot v2 — Conversational AI Assistant](#-smartbot-v2--conversational-ai-assistant)
-- [Universal Portable Data Importer & Schema Engine](#-universal-portable-data-importer--schema-engine)
-- [Frontend Dashboard Panels](#-frontend-dashboard-panels)
-- [Backend REST API Reference](#-backend-rest-api-reference)
-- [Built-In Indian Supermarket Dataset](#-built-in-indian-supermarket-dataset)
-- [Complete Local Setup & Execution Guide](#-complete-local-setup--execution-guide)
-  - [Prerequisites](#prerequisites)
-  - [Step 1: Clone Repository](#step-1-clone-repository)
-  - [Step 2: Backend Environment & Dependencies](#step-2-backend-environment--dependencies)
-  - [Step 3: Generate Dataset](#step-3-generate-dataset)
-  - [Step 4: Train Machine Learning Models](#step-4-train-machine-learning-models)
-  - [Step 5: Launch FastAPI Backend Server](#step-5-launch-fastapi-backend-server)
-  - [Step 6: Frontend Installation & Launch](#step-6-frontend-installation--launch)
-  - [Step 7: Launch Application](#step-7-launch-application)
-- [Testing & Validation](#-testing--validation)
-- [Environment Variables & Security](#-environment-variables--security)
-- [Troubleshooting & FAQ](#-troubleshooting--faq)
+1. [System Design & Architecture Diagram](#system-design--architecture-diagram)
+2. [Complete Technology Stack & Why Each Is Used](#complete-technology-stack--why-each-is-used)
+3. [Every Feature Explained: Purpose, Mechanics & Exact Math](#every-feature-explained-purpose-mechanics--exact-math)
+   - [1. Multi-Tenant Authentication, Security & Google OAuth 2.0](#1-multi-tenant-authentication-security--google-oauth-20)
+   - [2. Home Landing Portal & Feature Spotlight](#2-home-landing-portal--feature-spotlight)
+   - [3. Universal CSV Data Setup, Auto-Mapping & Entity Synthesis](#3-universal-csv-data-setup-auto-mapping--entity-synthesis)
+   - [4. Executive AI Dashboard](#4-executive-ai-dashboard)
+   - [5. Inventory Management (Low Stock, Perishable Expiry & Dead Stock / Slow-Mover Handling)](#5-inventory-management-low-stock-perishable-expiry--dead-stock--slow-mover-handling)
+   - [6. Sales Insights & Transaction Analytics](#6-sales-insights--transaction-analytics)
+   - [7. Sales Heatmap, Payment Breakdown & Category Profit Margins](#7-sales-heatmap-payment-breakdown--category-profit-margins)
+   - [8. Customer Analytics, RFM Segmentation, Demographics & Retention](#8-customer-analytics-rfm-segmentation-demographics--retention)
+   - [9. Supplier & Logistics Hub](#9-supplier--logistics-hub)
+   - [10. Machine Learning Demand Forecasting](#10-machine-learning-demand-forecasting)
+   - [11. AI Product Recommendations (Market Basket Analysis)](#11-ai-product-recommendations-market-basket-analysis)
+   - [12. Dynamic AI Pricing & Dead-Stock Clearance Engine](#12-dynamic-ai-pricing--dead-stock-clearance-engine)
+   - [13. Anomaly & Fraud Detection](#13-anomaly--fraud-detection)
+   - [14. SmartBot v2 — Conversational AI Store Copilot](#14-smartbot-v2--conversational-ai-store-copilot)
+   - [15. Dynamic Feature Flags, Source Inspector & Glassmorphic UI System](#15-dynamic-feature-flags-source-inspector--glassmorphic-ui-system)
+4. [Algorithms Deep-Dive: What They Do & Why They Were Chosen](#algorithms-deep-dive-what-they-do--why-they-were-chosen)
+5. [Database Schema & Multi-Tenant Isolation](#database-schema--multi-tenant-isolation)
+6. [REST API Reference](#rest-api-reference)
+7. [Project Structure](#project-structure)
+8. [Local Setup & Deployment Guide](#local-setup--deployment-guide)
+9. [Environment Variables Reference](#environment-variables-reference)
+10. [Automated Testing](#automated-testing)
 
 ---
 
-## 🌟 Executive Summary
+## System Design & Architecture Diagram
 
-Traditional supermarket management systems rely on static spreadsheets, lagging monthly reports, and manual stock audits. **SmartMart AI** transforms supermarket operations into an automated, data-driven intelligence workflow:
+SmartMart AI follows a decoupled multi-tenant client-server architecture with dual database persistence, isolated per-user ML artifact storage, and external OAuth/Email integrations.
 
-1. **Predicts What Customers Will Buy:** Uses statistical time-series models with weekly seasonality to forecast product category demand up to 30 days into the future.
-2. **Optimizes Inventory & Prevents Stockouts:** Continuously tracks warehouse stock thresholds against real-time consumption velocity, alerting managers before shelves run empty.
-3. **Maximizes Profit Margins with Dynamic Pricing:** Recommends tactical price adjustments (+5% to +15% markups for low-stock high-velocity goods, and -5% to -20% clearance markdowns for overstocked or expiring perishable products).
-4. **Discovers Hidden Cross-Selling Bundles:** Analyzes 50,000+ checkout baskets with market basket association rule mining (lift, confidence, support) to determine optimal shelf placements and combo offers.
-5. **Clusters Shoppers with RFM & Machine Learning:** Segments shoppers into Champions, Loyal Customers, Potential, At-Risk, and Lost groups to drive tailored retention campaigns.
-6. **Detects Fraud & Revenue Anomalies:** Employs unsupervised Isolation Forests to flag abnormal daily revenue spikes and drops against a 7-day rolling window.
-7. **Empowers Managers via Conversational AI:** Includes **SmartBot v2**, an in-app NLP assistant with context memory, temporal query filters ("last month", "yesterday", "in March"), fuzzy entity search, and in-chat chart generation.
-8. **Runs on ANY Supermarket Dataset:** Incorporates regex-based column normalization and automatic schema synthesis. If you only provide raw sales transactions, SmartMart automatically reverse-engineers the products catalog, customers list, and warehouse stock levels.
+```mermaid
+flowchart TB
+    subgraph Client["Frontend SPA (React 19 + Vite 8 + Recharts — Vercel)"]
+        UI["12 Modular Panels\n(Home, Data Setup, Dashboard, Inventory, Sales,\nCustomers, Suppliers, Forecast, MBA, Pricing, Heatmap, Anomalies)"]
+        AuthUI["AuthModal & AuthContext\n(Login, Register, Google OAuth, Linking,\nProfile, Password Reset)"]
+        SharedUI["Global Utilities\n(Sidebar Feature Locks, SourceButton,\nThemeDialog, ChatBot, ErrorBoundary)"]
+        APIClient["services/api.js\n(45s Timeout AbortController,\nBearer Session / X-Guest-ID Headers)"]
+    end
 
----
+    subgraph External["External Services"]
+        Google["Google OAuth 2.0 + OIDC\n(accounts.google.com / oauth2.googleapis.com)"]
+        EmailSvc["Email Delivery (Optional)\n(Resend API / SMTP TLS)"]
+    end
 
-## 🚀 Key Architectural Highlights
+    subgraph Backend["Backend API Server (FastAPI + Uvicorn — Render)"]
+        Middleware["CORSMiddleware + Health Check (/api/health)"]
+        AuthDep["auth.py Dependency\n(SHA-256 Token Lookup, GuestUser, Gmail Canonicalizer)"]
 
-| Feature | Description |
-|---|---|
-| **Universal CSV Importer** | Auto-detects 20+ common column aliases across Sales, Products, Customers, Inventory, and Suppliers using compiled regex patterns. Cleans multi-currency symbols (`₹`, `$`, `€`, `£`, `Rs`, `INR`, `USD`), commas, percentages, and parenthesized negatives. |
-| **Dynamic Feature Flags** | Automatically enables or disables dashboard modules based on the uploaded data. Locked sidebar items display interactive popovers detailing required CSV columns. |
-| **Entity Auto-Synthesis** | When uploading transaction data alone, SmartMart auto-extracts distinct products and customers, calculates wholesale cost baselines, and generates realistic warehouse inventory distributions. |
-| **Hybrid Time-Series Forecasting** | Combines Holt-Winters Exponential Smoothing (additive trend + weekly cycle) with SARIMAX `(1,1,1)x(1,0,1,7)` fallback and seasonal naive fallback. |
-| **In-Chat Mini Visualizations** | SmartBot v2 dynamically returns interactive Recharts (Line, Bar, Pie) directly inside chat message bubbles. |
-| **SQLite WAL Mode Engine** | High-concurrency SQLite setup using `PRAGMA journal_mode=WAL`, `PRAGMA synchronous=NORMAL`, and foreign key integrity. |
-| **Source Transparency System** | Every KPI card and chart features an inspectable **Source Button** detailing its mathematical formula, database table, columns, and business justification. |
-| **Native Glassmorphic Dialogs** | Replaces default browser alerts with accessible, theme-consistent dark glass modals supporting keyboard navigation (`Enter` / `Escape`). |
+        subgraph Routers["Modular REST Routers (/api/*)"]
+            RAuth["/api/auth/*\n(PKCE OAuth, Register, Login,\nRate Limiter, Account Linking, Reset)"]
+            RUpload["/api/upload/*\n(Preview, Import, Entity Synthesis,\nDemo Seed, Reset, Sample CSVs)"]
+            RCore["/api/inventory, /api/sales,\n/api/customers, /api/suppliers"]
+            RML["/api/forecast, /api/recommendations,\n/api/anomalies, /api/pricing, /api/ml/retrain"]
+            RBot["/api/chat\n(SmartBot v2 NLP + scope_sql Isolation)"]
+        end
 
----
+        UploadHandler["upload_handler.py\n(Regex Fuzzy Column Mapper,\nCurrency Cleaner, Feature Flag Calculator)"]
+    end
 
-## 📐 System Architecture
+    subgraph ML["Machine Learning Pipeline (project/ml_models/)"]
+        Orchestrator["train_all.py --user-id <uid>"]
+        DataLoader["data_loader.py\n(PG -> SQLite -> CSV Fallback)"]
+        M1["demand_forecast.py\n(Holt-Winters -> SARIMAX -> Seasonal Naive)"]
+        M2["customer_segmentation.py\n(RFM + StandardScaler + K-Means)"]
+        M3["recommender.py\n(Apriori Itemset Mining)"]
+        M4["anomaly_detection.py\n(7d Rolling + Isolation Forest)"]
+        M5["dynamic_pricing.py\n(Velocity + Coverage + Expiry Rules)"]
+        JoblibStore[("Per-User Model Store\nml_models/saved/<user_id>/*.joblib")]
+    end
+
+    subgraph Storage["Persistence Layer"]
+        PrimaryDB[("Primary Relational DB\nSupabase PostgreSQL (PgBouncer NullPool)\nor SQLite (WAL Mode)")]
+        StateDB[("Upload State Store\nupload_state.db (SQLite)\npending_uploads + per-user app_state")]
+    end
+
+    UI --> APIClient
+    AuthUI --> APIClient
+    SharedUI --> APIClient
+    APIClient -- "HTTPS REST + Bearer Token" --> Middleware
+    Middleware --> AuthDep --> Routers
+
+    AuthUI -- "OAuth 2.0 Authorization Code + PKCE" --> Google
+    RAuth -- "Code Exchange + JWKS/TokenInfo Verify" --> Google
+    RAuth -- "Password Reset Link" --> EmailSvc
+
+    RUpload --> UploadHandler
+    RUpload -- "Subprocess Train" --> Orchestrator
+    RML -- "Reads Artifacts / Retrain" --> JoblibStore
+    Orchestrator --> DataLoader --> PrimaryDB
+    Orchestrator --> M1 & M2 & M3 & M4 & M5 --> JoblibStore
+
+    RAuth & RCore & RBot & RUpload -- "SQLAlchemy ORM / Parameterized SQL\nScoped by user_id" --> PrimaryDB
+    RUpload & RAuth -- "Feature Flags & Mapping Metadata" --> StateDB
+```
+
+### End-to-End Request & Data Flow
 
 ```
-                                  ┌────────────────────────────────────────┐
-                                  │           User / Store Manager         │
-                                  └───────────────────┬────────────────────┘
-                                                      │
-                                    HTTP / REST API   │   Port 5173 / 8000
-                                                      ▼
-┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                 FRONTEND (React 19 + Vite + Recharts)                            │
-├────────────────────────────────┬────────────────────────────────┬────────────────────────────────┤
-│  Executive Dashboard           │  Inventory & Restock Panel     │  Sales Insights & Heatmap      │
-│  Customer RFM & Demographics   │  Demand Forecast Viewer        │  Recommendations & Pricing     │
-│  Supplier Logistics & Ratings  │  Anomaly Detection Timeline    │  Portable Data Setup & Mapping │
-├────────────────────────────────┴────────────────────────────────┴────────────────────────────────┤
-│  SmartBot v2 (In-Chat Recharts) │ SourceButton (Data Inspector) │ ThemeDialog (Custom Modals)    │
-└─────────────────────────────────────────────┬────────────────────────────────────────────────────┘
-                                              │ Axios / Fetch Client (/api)
-                                              ▼
-┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                 BACKEND (FastAPI + Uvicorn + Pydantic)                           │
-├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│  Routers:                                                                                        │
-│  • /api/upload     — CSV preview, regex mapping, schema import, sample datasets, factory reset   │
-│  • /api/inventory  — Paginated stock tracking, low stock alerts, category summaries, restock     │
-│  • /api/sales      — Revenue series, category rankings, hourly/day-of-week heatmaps, margins     │
-│  • /api/customers  — Segment distributions, demographic buckets, retention trends, CSV export    │
-│  • /api/suppliers  — Vendor directory, reliability metrics, revenue generated per supplier       │
-│  • /api/ml         — Forecast curves, anomaly lists, pricing suggestions, Apriori rules          │
-│  • /api/chat       — SmartBot v2 NLP parser, fuzzy matching, temporal filters, chart payloads    │
-│  Security: Header-based X-API-Key middleware for destructive operations (reset, retrain, demo)   │
-└───────────────────────┬──────────────────────────────────────────────────┬───────────────────────┘
-                        │                                                  │
-            SQLAlchemy  │                                  Joblib / NumPy  │
-                        ▼                                                  ▼
-┌──────────────────────────────────────────────┐  ┌────────────────────────────────────────────────┐
-│             DATABASE LAYER (SQLite)          │  │          MACHINE LEARNING MODELS LAYER         │
-├──────────────────────────────────────────────┤  ├────────────────────────────────────────────────┤
-│  • supermarket.db (WAL Mode)                 │  │  • demand_forecasts.joblib (Holt-Winters)      │
-│    - products (SKU, cost, price, supplier)   │  │  • customer_segments.joblib (K-Means + RFM)    │
-│    - customers (demographics, membership)    │  │  • recommendations.joblib (Apriori Rules)      │
-│    - sales (baskets, timestamps, discounts)  │  │  • anomaly_detection.joblib (Isolation Forest) │
-│    - inventory (stock, max, reorder level)   │  │  • dynamic_pricing.joblib (Velocity Engine)    │
-│    - suppliers (lead time, reliability)      │  │                                                │
-│  • upload_state.db (Persistent Upload State) │  │  Automated Retraining: triggered on CSV import │
-└──────────────────────────────────────────────┘  └────────────────────────────────────────────────┘
+1. Visitor opens app  ──▶ Assigned ephemeral guest ID (X-Guest-ID) OR signs in via Email / Google PKCE.
+2. Empty initial state ─▶ Dashboard starts clean (has_data: false); locked modules show required CSV columns on hover.
+3. Data ingestion     ──▶ User clicks "Generate Demo Data" OR uploads custom CSVs in Data Setup.
+4. Schema mapping     ──▶ upload_handler.py auto-matches columns via regex, strips currency symbols, synthesizes missing entities.
+5. Atomic DB write    ──▶ Scoped strictly to user_id with composite primary keys (user_id, entity_id).
+6. Auto ML training   ──▶ When sales >= 10 rows, train_all.py runs in subprocess and writes 5 .joblib artifacts under saved/<user_id>/.
+7. Live intelligence  ──▶ All 11 analytics panels + SmartBot v2 query user-isolated tables and per-user .joblib models.
 ```
 
 ---
 
-## 📂 Project Directory Structure
+## Complete Technology Stack & Why Each Is Used
 
-```
-Our 6th sem final mini project/
-├── README.md                            # Comprehensive project documentation
-├── .gitignore                           # Git ignore configuration
-└── project/
-    ├── backend/                         # FastAPI Application & SQLite Databases
-    │   ├── main.py                      # Application bootstrap, CORS, router registrations
-    │   ├── database.py                  # SQLAlchemy engine, ORM declarations, WAL pragma, seed loader
-    │   ├── auth.py                      # API Key authorization dependency (X-API-Key)
-    │   ├── upload_store.py              # Persistent SQLite store for upload state and feature flags
-    │   ├── upload_handler.py            # Universal CSV parser, regex matcher, column normalizer
-    │   ├── supermarket.db               # Primary SQLite database file
-    │   ├── upload_state.db              # Upload session state & feature flags cache
-    │   ├── requirements.txt             # Python dependencies
-    │   └── routes/                      # Modular API Route Controllers
-    │       ├── __init__.py              # Route exports
-    │       ├── inventory.py             # Stock queries, low-stock alerts, product creation, restock
-    │       ├── sales.py                 # Revenue aggregations, best sellers, hourly heatmap, margins
-    │       ├── customers.py             # Segments, demographic distributions, retention, CSV export
-    │       ├── suppliers.py             # Supplier catalog, reliability metrics, supply volume
-    │       ├── ml.py                    # Prediction endpoints, KPI summary, model retraining
-    │       ├── upload.py                # Upload preview, import, demo dataset loader, reset, samples
-    │       └── chatbot.py               # SmartBot v2 NLP engine, fuzzy matching, dynamic chart generation
-    ├── ml_models/                       # Machine Learning Engines & Training Pipeline
-    │   ├── demand_forecast.py           # Holt-Winters Exponential Smoothing + SARIMAX fallback
-    │   ├── customer_segmentation.py     # RFM feature extraction + StandardScaler + K-Means
-    │   ├── recommender.py               # Apriori frequent itemset mining & association rules
-    │   ├── anomaly_detection.py         # Isolation Forest daily sales anomaly detection
-    │   ├── dynamic_pricing.py           # Rule-based demand velocity & inventory health engine
-    │   ├── train_all.py                 # Master orchestrator script training all 5 models
-    │   └── saved/                       # Serialized Joblib model artifacts
-    │       ├── demand_forecasts.joblib
-    │       ├── customer_segments.joblib
-    │       ├── recommendations.joblib
-    │       ├── anomaly_detection.joblib
-    │       └── dynamic_pricing.joblib
-    ├── data/                            # Raw Datasets & Synthetic Generator
-    │   ├── generate_data.py             # Indian Supermarket V3 synthetic data generator
-    │   ├── products.csv                 # 250+ products across 15 categories (real INR prices)
-    │   ├── customers.csv                # 2,000 customers across Indian cities & demographics
-    │   ├── sales.csv                    # 50,000 checkout transactions (UPI, Cards, Cash)
-    │   ├── inventory.csv                # Warehouse stock distributions across 8 metro hubs
-    │   └── suppliers.csv                # 15 prominent Indian FMCG suppliers
-    ├── frontend/                        # React 19 Single Page Application
-    │   ├── package.json                 # Node dependencies (React 19, Recharts, Vite 8)
-    │   ├── vite.config.js               # Vite config with backend proxy (/api -> localhost:8000)
-    │   ├── index.html                   # HTML5 shell
-    │   └── src/
-    │       ├── main.jsx                 # React root render
-    │       ├── App.jsx                  # Main layout, panel router, global modals & chatbot
-    │       ├── index.css                # Custom dark glassmorphic design system
-    │       ├── services/
-    │       │   └── api.js               # Centralized API service layer
-    │       ├── context/
-    │       │   └── ColumnMappingContext.jsx # Cross-panel dynamic column resolution context
-    │       ├── constants/
-    │       │   ├── colors.js            # Semantic palette & category color maps
-    │       │   ├── featureRequirements.js # Requirements mapping for locked features
-    │       │   └── sources.js           # Full metadata documentation for all metrics & charts
-    │       └── components/              # Modular Dashboard Components
-    │           ├── Sidebar.jsx          # Navigation with locked feature popover triggers
-    │           ├── DashboardOverview.jsx# Executive KPI cards, area trend, monthly bars, alerts
-    │           ├── InventoryPanel.jsx   # Stock tracking, low-stock table, expiring table, add modal
-    │           ├── SalesInsightsPanel.jsx# Daily/monthly sales toggle, category share, rankings
-    │           ├── CustomerAnalyticsPanel.jsx # RFM scatter, demographic bars, retention line
-    │           ├── DemandForecastPanel.jsx  # Category tabs, 30-day forecast curves, tables
-    │           ├── RecommendationsPanel.jsx # Apriori co-purchase rules, lift multipliers
-    │           ├── DynamicPricingPanel.jsx  # Price adjustments, distribution chart, rationale
-    │           ├── AnomaliesPanel.jsx   # Sales timeline with anomaly dots, severity tables
-    │           ├── SupplierPanel.jsx    # Vendor performance, lead times, reliability scores
-    │           ├── SalesHeatmapPanel.jsx# 24x7 hourly heatmap grid, profit margins, payment split
-    │           ├── DataSetupPanel.jsx   # Drag-and-drop CSV importer, column mapping, table preview
-    │           ├── ChatBot.jsx          # SmartBot v2 floating UI with in-chat Recharts
-    │           ├── SampleDataModal.jsx  # Preview & download built-in sample CSV datasets
-    │           ├── SourceButton.jsx     # Clickable source inspector popover
-    │           ├── LockedFeaturePopover.jsx # Floating tooltip for locked feature requirements
-    │           ├── ThemeDialog.jsx      # Glassmorphic confirm/alert modal replacement
-    │           └── ErrorBoundary.jsx    # React error boundary component
-    ├── technologies_used.txt            # High-level technology overview report
-    ├── project_report.txt               # Architectural project report
-    └── ml_technologies_report.txt       # In-depth machine learning mathematical report
-```
-
----
-
-## 🧠 Machine Learning Engines & AI Modules
-
-SmartMart AI incorporates 5 dedicated Machine Learning and statistical intelligence engines located in `project/ml_models/`. Each model can be trained independently or batch-trained via `train_all.py`.
-
-```
-                                  ┌───────────────────────────┐
-                                  │    Database / CSV Data    │
-                                  └─────────────┬─────────────┘
-                                                │
-                 ┌────────────────┬─────────────┴───┬────────────────┬────────────────┐
-                 │                │                 │                │                │
-                 ▼                ▼                 ▼                ▼                ▼
-          ┌─────────────┐  ┌─────────────┐   ┌─────────────┐  ┌─────────────┐  ┌─────────────┐
-          │    ARIMA/   │  │   K-Means   │   │   Apriori   │  │  Isolation  │  │   Dynamic   │
-          │Holt-Winters │  │   + RFM     │   │   Mining    │  │   Forest    │  │   Pricing   │
-          └──────┬──────┘  └──────┬──────┘   └──────┬──────┘  └──────┬──────┘  └──────┬──────┘
-                 │                │                 │                │                │
-                 ▼                ▼                 ▼                ▼                ▼
-          ┌──────────────────────────────────────────────────────────────────────────────────┐
-          │                   Saved Serialized Artifacts (.joblib files)                     │
-          └──────────────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-### 1. Demand Forecasting (Holt-Winters & SARIMAX)
-- **File:** `project/ml_models/demand_forecast.py`
-- **API:** `GET /api/forecast`, `GET /api/forecast/{category}`
-- **Objective:** Generates daily demand projections per product category 30 days into the future.
-- **Model Architecture:**
-  - **Primary Model:** `statsmodels.tsa.holtwinters.ExponentialSmoothing`
-    - **Trend:** Additive (`trend="add"`).
-    - **Seasonality:** Additive with a 7-day period (`seasonal="add"`, `seasonal_periods=7`), reflecting weekly supermarket shopping cycles.
-    - **Initialization:** Estimated via maximum likelihood.
-  - **First Fallback:** `statsmodels.tsa.statespace.sarimax.SARIMAX` with `order=(1, 1, 1)` and `seasonal_order=(1, 0, 1, 7)`.
-  - **Second Fallback:** Seasonal Naive method repeating the previous 7-day pattern with variance-calibrated Gaussian noise.
-- **Feature Pipeline:** Aggregates transactions by `DATE(timestamp)`, fills missing intermediate days with zero quantity, and guarantees a continuous timeline joining historical actuals to future predictions.
-
----
-
-### 2. Customer Segmentation (RFM + K-Means)
-- **File:** `project/ml_models/customer_segmentation.py`
-- **API:** `GET /api/customers/segments`, `GET /api/customers/segments/all`, `GET /api/customers/top`
-- **Objective:** Segments customer accounts based on buying behavior to optimize loyalty marketing and churn intervention.
-- **Model Architecture:**
-  - **RFM Extraction:**
-    - **Recency ($R$):** Days elapsed between the customer's last purchase and the latest dataset date ($t_{max} - t_{last}$).
-    - **Frequency ($F$):** Total count of unique checkout transactions (`sale_id`).
-    - **Monetary ($M$):** Total lifetime expenditure across all purchases (`total_price`).
-  - **Feature Normalization:** `sklearn.preprocessing.StandardScaler` transforms RFM features to zero mean and unit variance.
-  - **Clustering:** `sklearn.cluster.KMeans` ($k=5$, `n_init=10`, `random_state=42`).
-  - **Dynamic Cluster Labeling:** Clusters are ranked by average monetary value and assigned intuitive labels:
-    1. **Champions:** High frequency, high spend, very recent visits.
-    2. **Loyal Customers:** Consistent visits and solid monetary spend.
-    3. **Potential:** Moderate spend, recent joiners with growing frequency.
-    4. **At Risk:** High previous spend, but long recency gaps without recent purchases.
-    5. **Lost:** Infrequent purchases, low spend, dormant for extended periods.
-
----
-
-### 3. Product Recommendations (Apriori Association Rules)
-- **File:** `project/ml_models/recommender.py`
-- **API:** `GET /api/recommendations`
-- **Objective:** Identifies co-purchased items to drive cross-selling and strategic shelf co-location.
-- **Model Architecture:**
-  - **Basket Grouping:** Groups checkout line items by `basket_id`. When `basket_id` is absent, automatically clusters by `(customer_id, date)` or 15-minute checkout timestamp windows.
-  - **Mining Metrics:**
-    - **Support:** $P(A \cap B) = \frac{\text{Baskets containing both } A \text{ and } B}{\text{Total Baskets}}$
-    - **Confidence:** $P(B|A) = \frac{P(A \cap B)}{P(A)}$
-    - **Lift:** $\text{Lift}(A \rightarrow B) = \frac{P(A \cap B)}{P(A) \cdot P(B)}$
-  - **Dynamic Scaling:** Support and confidence thresholds dynamically adapt to basket catalog size (support threshold down to 0.08% for large transaction sets), ranking itemsets by highest lift multiplier.
-
----
-
-### 4. Sales Anomaly Detection (Isolation Forest)
-- **File:** `project/ml_models/anomaly_detection.py`
-- **API:** `GET /api/anomalies`
-- **Objective:** Detects unusual sales days caused by promotions, holidays, supply shocks, or reporting glitches.
-- **Model Architecture:**
-  - **Algorithm:** `sklearn.ensemble.IsolationForest` (`n_estimators=100`, `contamination=0.05`).
-  - **Engineered Daily Features:**
-    1. Total daily gross sales (`total_sales`).
-    2. Total items sold (`total_quantity`).
-    3. Total completed transactions (`num_transactions`).
-    4. Sales deviation from 7-day moving average (`sales_deviation = total_sales - rolling_7d_avg`).
-    5. Unique product catalog count sold per day (`unique_products`).
-  - **Classification:**
-    - **Spike:** Positive deviation from rolling baseline.
-    - **Drop:** Negative deviation from rolling baseline.
-    - **Severity:** Classified as **High** if absolute deviation exceeds median anomaly deviation, otherwise **Medium**.
-
----
-
-### 5. Dynamic Pricing Engine (Demand Velocity & Stock Health)
-- **File:** `project/ml_models/dynamic_pricing.py`
-- **API:** `GET /api/pricing`
-- **Objective:** Proposes tactical price modifications based on real-time inventory velocity and product perishability.
-- **Decision Engine Logic:**
-  - **Demand Velocity:** Measures units sold over the last 30 days vs. historical daily burn rate.
-  - **Days of Stock Remaining:** $\text{Days Remaining} = \frac{\text{Current Stock}}{\text{Average Daily Demand}}$
-  - **Heuristic Rules:**
-    - **Premium Markup (+5% to +15%):** Triggered when stock drops below safety reorder threshold while 30-day demand surges above 20x daily average.
-    - **Clearance Markdown (-5% to -20%):** Triggered when stock exceeds 3x reorder threshold while sales velocity declines.
-    - **Perishability Clearance (-15%):** Triggered when remaining shelf life $\le 7$ days but current stock exceeds 14 days of average demand.
-    - **Hold:** Stock and demand remain in equilibrium.
-  - Every recommendation includes the suggested price, price change percentage, action badge, plain-English justification, and confidence score.
-
----
-
-## 💬 SmartBot v2 — Conversational AI Assistant
-
-**SmartBot v2** is an embedded, data-aware natural language assistant (`project/backend/routes/chatbot.py` & `project/frontend/src/components/ChatBot.jsx`) providing store managers with instant voice/text answers.
-
-```
-       ┌───────────────────────────────┐
-       │   User: "How's revenue this   │
-       │   month compared to dairy?"   │
-       └───────────────┬───────────────┘
-                       │
-                       ▼
-┌─────────────────────────────────────────────┐
-│  SmartBot Natural Language Engine           │
-├─────────────────────────────────────────────┤
-│  1. Intent Recognition (25+ scored intents) │
-│  2. Temporal Extraction ("this month")      │
-│  3. Fuzzy Entity Matcher ("Dairy")          │
-│  4. Parameterized SQL Query Execution       │
-│  5. Chart Payload Generator (Line/Bar/Pie)  │
-└──────────────────────┬──────────────────────┘
-                       │
-                       ▼
-       ┌───────────────────────────────┐
-       │   SmartBot: Formatted Metrics │
-       │   + Interactive Recharts Card │
-       │   + Follow-up Suggestion Chips│
-       └───────────────────────────────┘
-```
-
-### Capabilities:
-- **25+ Specialized Intents:** Total revenue, monthly trends, category breakdowns, best/worst sellers, low-stock warnings, customer counts, VIP spenders, RFM segments, profit margins, supplier summaries, payment methods, basket size analytics, peak hours, product lookups, category vs. category comparisons, discount impact, and growth rates.
-- **Temporal Parser:** Understands relative time qualifiers (`today`, `yesterday`, `this week`, `last week`, `this month`, `last month`, `this year`, `last 30 days`, `March 2024`). If uploaded data is historical, SmartBot anchors relative dates to the dataset's maximum date.
-- **Fuzzy Entity Matching:** Uses `difflib.SequenceMatcher` with substring boosting to resolve misspelled product and category names (e.g., "bakri", "milkk", "snaks").
-- **Dynamic Head-to-Head Comparison:** Answers queries like *"compare Dairy vs Bakery"* with a Markdown comparison table contrasting revenue, units sold, product count, profit margin, and baskets, automatically crowning a revenue and margin winner.
-- **In-Chat Data Visualizations:** Returns structured chart payloads that render interactive Recharts (Bar, Line, Pie) directly inside the chat stream.
-- **Context Memory & LRU Eviction:** Retains conversation context per `session_id` with 30-minute TTL and automatic LRU eviction.
-
----
-
-## 🔄 Universal Portable Data Importer & Schema Engine
-
-SmartMart AI can operate with **any** retail dataset. The upload handler (`project/backend/upload_handler.py`) and upload route (`project/backend/routes/upload.py`) provide autonomous data ingestion:
-
-```
-┌──────────────┐     ┌───────────────────────┐     ┌───────────────────────┐     ┌────────────────────────┐
-│ Custom CSV   │ ──► │ Column Auto-Detection │ ──► │ Interactive Preview & │ ──► │ Normalized Load &      │
-│ File Upload  │     │ (Regex Pattern Match) │     │ Manual Override       │     │ Cross-Table Synthesis  │
-└──────────────┘     └───────────────────────┘     └───────────────────────┘     └────────────────────────┘
-```
-
-1. **Auto-Detection Regex Patterns:** Matches common column variants across retail POS formats:
-   - `product_id`: `sku`, `item_id`, `barcode`, `upc`, `article_no`, `stockcode`
-   - `name`: `product_name`, `description`, `title`, `item_desc`, `merchandise`
-   - `category`: `dept`, `department`, `class`, `product_line`, `aisle`, `segment`
-   - `total_price`: `revenue`, `total_amount`, `order_total`, `line_total`, `net_amount`
-   - `timestamp`: `date`, `sale_date`, `transaction_date`, `invoicedate`, `created_at`
-2. **Numeric & Currency Normalization:** Strips currency symbols (`$`, `₹`, `€`, `£`, `Rs`, `INR`, `USD`), commas, spaces, percentages, and handles accounting negatives `(12.34)` $\rightarrow$ `-12.34`.
-3. **Autonomous Entity Synthesis:**
-   - Uploading a **Sales** file automatically creates missing entries in `products`, `customers`, and `inventory`.
-   - Wholesale costs are approximated (55% of retail price) if cost columns are missing.
-   - Warehouse locations, max capacities, and safety reorder thresholds are automatically assigned.
-4. **Dynamic Feature Flags:** Calculates which dashboard features can safely be activated (`has_sales`, `has_customers`, `has_cost`, `enable_forecast`, `enable_pricing`, etc.) and stores them persistently in `upload_state.db`.
-
----
-
-## 🖥️ Frontend Dashboard Panels
-
-The React 19 frontend provides 11 specialized intelligence panels:
-
-| Panel | Primary Route | Key Widgets & Capabilities |
+### Frontend Stack (`project/frontend`)
+| Technology | Version | Purpose & Why It Is Used |
 |---|---|---|
-| **📊 Dashboard Overview** | `dashboard` | 6 KPI cards, 60-day daily revenue sparkline, monthly revenue bar chart with hover glows, top 10 best sellers, low-stock warnings with stock vs. reorder ratios. |
-| **📦 Inventory Management** | `inventory` | Stock by category bar chart, category share pie chart, low-stock table with instant restock (+50 units), expiring products table, master inventory table with debounced search, category filter, and "Add Product" modal. |
-| **🛍️ Sales Insights** | `sales` | Daily/Monthly revenue toggle, revenue line chart, category revenue breakdown, best-selling products ranking table with transaction velocity. |
-| **👥 Customer Analytics** | `customers` | 5-segment RFM breakdown, interactive Recency vs. Monetary scatter plot, demographic age buckets, membership tier breakdown, monthly customer retention curve, top 20 VIP table, and CSV export. |
-| **📈 Demand Forecast** | `forecast` | Category tab selector, 30-day forecast line charts joining actuals to predictions, forecast table, model architecture inspection card. |
-| **🤖 Recommendations** | `recommendations` | Apriori frequent itemset co-purchase cards with lift multipliers, association rules table (support, confidence, lift), bundle promotion ideas. |
-| **💲 Dynamic Pricing** | `pricing` | Price increase/decrease/hold KPIs, price change distribution histogram, action filter, suggested price table with plain-English rationales. |
-| **⚠️ Anomaly Detection** | `anomalies` | Timeline chart with red glowing anomaly dots, spike vs. drop counters, anomaly log table with deviation metrics and severity badges. |
-| **🚚 Supplier Management** | `suppliers` | Supplier count, average reliability %, average lead time, revenue generated by vendor, supplier directory table with reliability progress bars. |
-| **🔥 Sales Heatmap** | `heatmap` | 24x7 hourly and day-of-week shopping velocity heatmap grid, payment method pie chart and table, category profit margin breakdown. |
-| **📁 Data Setup & Mapping** | `datasetup` | Drag-and-drop CSV uploader, column mapping dropdowns, table preview, demo dataset 1-click loader, database reset button, sample dataset download modal. |
+| **React** | `^19.1.0` | Component-based SPA framework managing complex multi-panel state, React Contexts (`AuthContext`, `ColumnMappingContext`), and error boundaries. |
+| **Vite** | `^8.0.4` | Next-generation ES module bundler and dev server providing instant HMR locally and optimized static bundles (`dist/`) for Vercel. |
+| **@vitejs/plugin-react** | `^6.0.1` | Official Vite plugin enabling Fast Refresh and JSX compilation. |
+| **Recharts** | `^3.8.1` | Declarative React charting library built on SVG; renders area/line revenue trajectories, category bar/pie charts, RFM scatter plots, forecast charts, and in-chat mini visualizations. |
+| **CSS3 (Custom Glassmorphic Design System)** | Native | Custom dark theme (`index.css`) with CSS variables, backdrop blur glass panels, responsive grids, animated loaders, and zero third-party UI CSS overhead. |
+| **Fetch API + AbortController** | Native | Lightweight HTTP client (`services/api.js`) with 45-second timeout protection (accommodating cloud cold starts), content-type validation, and automatic auth/guest header injection. |
+
+### Backend Stack (`project/backend`)
+| Technology | Version | Purpose & Why It Is Used |
+|---|---|---|
+| **Python** | `3.10+` | Unified runtime sharing code cleanly between FastAPI endpoints, Pandas ETL pipelines, and Scikit-learn/Statsmodels ML scripts. |
+| **FastAPI** | `>=0.115.0` | High-performance ASGI web framework with automatic Pydantic request validation, dependency injection (`Depends(get_db)`, `get_current_user`), and built-in OpenAPI/Swagger docs. |
+| **Uvicorn (`[standard]`)** | `>=0.32.0` | Lightning-fast ASGI server running FastAPI in production on Render and locally with hot reload. |
+| **SQLAlchemy** | `>=2.0.0` | ORM and dialect-agnostic SQL toolkit supporting both PostgreSQL (Supabase) and SQLite seamlessly, with parameterized queries (`text(...)`) preventing SQL injection. |
+| **psycopg (`[binary]`) & psycopg2-binary** | `>=3.1.0` / `>=2.9.9` | PostgreSQL drivers. `psycopg` v3 is preferred for Supabase PgBouncer Transaction Pooler (port `6543`) because it supports `prepare_threshold=None` alongside `NullPool`. |
+| **python-multipart** | `>=0.0.9` | Enables FastAPI `UploadFile` and `Form(...)` parsing for CSV file uploads. |
+| **python-dotenv** | `>=1.0.0` | Loads environment configuration (`DATABASE_URL`, Google OAuth keys, SMTP/Resend secrets) from `.env`. |
+| **google-auth** | `>=2.20.0` | Cryptographically verifies Google OIDC ID tokens (`verify_oauth2_token`) against Google's public certificates, issuer, audience, expiry, and clock skew. |
+| **httpx & requests** | `>=0.25.0` / `>=2.30.0` | Async HTTP client for Google OAuth code-to-token exchange and Resend API delivery, plus transport session for `google-auth`. |
+| **pytest & pytest-asyncio** | `>=8.0.0` / `>=0.23.0` | Automated unit and integration testing framework validating OAuth PKCE, canonical Gmail uniqueness, multi-tenant isolation, and auth edge cases. |
+
+### Machine Learning & Data Processing Stack (`project/ml_models` & `project/data`)
+| Technology | Version | Purpose & Why It Is Used |
+|---|---|---|
+| **Pandas** | `>=2.0.0` | Vectorized CSV parsing, currency/date cleaning, entity extraction, time-series reindexing, and RFM group aggregations. |
+| **NumPy** | `>=1.24.0` | Numerical array computation, clamping negative forecasts (`np.maximum`), variance calculation, and `NaN` sanitization. |
+| **scikit-learn** | `>=1.3.0` | Powers `StandardScaler` + `KMeans` customer clustering and `IsolationForest` daily sales anomaly detection. |
+| **statsmodels** | `>=0.14.0` | Statistical time-series modeling via `ExponentialSmoothing` (Holt-Winters) and `SARIMAX` for 30-day category demand forecasts. |
+| **joblib** | `>=1.3.0` | Fast binary serialization (`.joblib`) persisting trained per-user ML models and precomputed results on disk for sub-millisecond API inference. |
+
+### Infrastructure & Deployment
+| Platform / Component | Purpose |
+|---|---|
+| **Vercel** (`project/frontend/vercel.json`) | Hosts the static Vite/React SPA with SPA routing rewrites (`/(.*) -> /index.html`). |
+| **Render** (`render.yaml`) | Builds Python backend (`pip install -r backend/requirements.txt && python ml_models/train_all.py`) and serves Uvicorn on `$PORT`. |
+| **Supabase PostgreSQL / SQLite WAL** | Cloud multi-tenant PostgreSQL database (via Transaction Pooler) in production; automatic fallback to local SQLite (`PRAGMA journal_mode=WAL`) when `DATABASE_URL` is unset. |
 
 ---
 
-## 🔌 Backend REST API Reference
+## Every Feature Explained: Purpose, Mechanics & Exact Math
 
-The FastAPI backend serves comprehensive REST endpoints with automatic OpenAPI documentation available at `http://localhost:8000/docs`.
+### 1. Multi-Tenant Authentication, Security & Google OAuth 2.0
 
-### Inventory Endpoints (`/api/inventory`)
-- `GET /api/inventory` — Paginated inventory list (supports `search`, `category`, `page`, `limit`).
-- `GET /api/inventory/all` — Full inventory list for charting.
-- `GET /api/inventory/low-stock` — Products with stock $\le$ reorder threshold.
-- `GET /api/inventory/by-category` — Stock and low-stock count summarized by category.
-- `GET /api/inventory/expiring-soon` — Products expiring within 7 days.
-- `GET /api/inventory/categories` — List of all distinct product categories.
-- `POST /api/inventory` — Add a new product and create inventory records.
-- `POST /api/inventory/restock/{product_id}` — Increment product stock by specified quantity.
-
-### Sales Endpoints (`/api/sales`)
-- `GET /api/sales` — Retrieve recent transactions (`limit` up to 1000).
-- `GET /api/sales/revenue` — Daily and monthly aggregated revenue series.
-- `GET /api/sales/best-sellers` — Top 20 products ranked by total revenue.
-- `GET /api/sales/by-category` — Sales breakdown and average transaction by category.
-- `GET /api/sales/hourly-heatmap` — Transaction counts and revenue by day-of-week and hour.
-- `GET /api/sales/payment-breakdown` — Transaction distribution across payment methods.
-- `GET /api/sales/profit-margins` — Category profit margins ($Revenue - Cost$).
-
-### Customer Endpoints (`/api/customers`)
-- `GET /api/customers` — Paginated customer profiles (supports `search`, `tier`, `page`, `limit`).
-- `GET /api/customers/export` — Stream entire customer directory as a CSV file.
-- `GET /api/customers/segments` — Segmentation metadata (counts, cluster means, top customers).
-- `GET /api/customers/segments/all` — Lightweight customer records for scatter plotting.
-- `GET /api/customers/top` — Top 20 highest lifetime spending customers.
-- `GET /api/customers/demographics` — Age groups, gender distribution, tiers, and preferred sections.
-- `GET /api/customers/retention` — Monthly active customer counts and spend.
-- `POST /api/customers` — Register a new customer record.
-
-### Supplier Endpoints (`/api/suppliers`)
-- `GET /api/suppliers` — Supplier directory with product counts and reliability scores.
-- `GET /api/suppliers/performance` — Supplier performance with revenue generated and units sold.
-- `GET /api/suppliers/{supplier_id}` — Supplier profile and supplied product catalog.
-
-### Machine Learning & Dashboard Endpoints (`/api`)
-- `GET /api/dashboard/summary` — Executive store KPIs (revenue, cost, profit, margin, baskets, alerts).
-- `GET /api/forecast` — Demand forecasts for all product categories.
-- `GET /api/forecast/{category}` — 30-day forecast curve for a specific category.
-- `GET /api/recommendations` — Apriori association rules and co-purchase suggestions.
-- `GET /api/anomalies` — Isolation Forest detected sales anomalies, spikes, drops, and daily series.
-- `GET /api/pricing` — Dynamic pricing adjustments, change percentages, and explanations.
-- `POST /api/ml/retrain` — Retrain all 5 models via subprocess (`X-API-Key` required).
-
-### Upload & Data Management Endpoints (`/api/upload`)
-- `GET /api/upload/status` — Current database row counts, active feature flags, and mapping info.
-- `POST /api/upload/preview` — Upload raw CSV and receive auto-detected column mappings and preview rows.
-- `POST /api/upload/import` — Commit confirmed CSV mapping to database with automated cross-table sync.
-- `POST /api/upload/reset` — Purge all database tables and serialized model files (`X-API-Key` required).
-- `POST /api/upload/load-demo` — Load built-in Indian supermarket dataset and retrain models (`X-API-Key` required).
-- `GET /api/upload/sample-datasets` — Metadata and preview rows for the 5 sample CSV datasets.
-- `GET /api/upload/sample-datasets/{filename}/download` — Direct download endpoint for sample CSV files.
-
-### Chatbot Endpoint (`/api/chat`)
-- `POST /api/chat` — Send query to SmartBot v2, returning markdown responses, follow-up chips, and Recharts payloads.
+- **Use & Why Needed:** Protects each store's proprietary sales, supplier, and customer data in complete isolation (`user_id` scoping across every table and ML model directory) while allowing frictionless sign-up via either Email/Password or Google.
+- **How It Works:**
+  - **Guest Isolation:** Unauthenticated visitors receive a client-generated `guest_<id>` identifier (`X-Guest-ID` / `Bearer guest_...`) so they can explore or upload data without colliding with registered accounts.
+  - **Canonical Gmail Uniqueness (`auth.py` -> `normalize_email`):** Enforces strictly **one account per Gmail identity**. For `gmail.com` and `googlemail.com`, strips `+aliases` and removes all `.` characters in the local part (e.g., `John.Doe+store@googlemail.com` $\rightarrow$ `johndoe@gmail.com`).
+  - **Email & Password Auth (`/api/auth/register`, `/api/auth/login`):**
+    - Validates RFC-style email syntax ($\le 254$ chars, valid domain/TLD), non-empty password ($6\text{--}128$ chars, cannot equal email), and display name.
+    - Hashes passwords with **PBKDF2-HMAC-SHA256** (`120,000` iterations, unique 128-bit random salt per user) and verifies via constant-time `hmac.compare_digest` to prevent timing side-channel attacks. Legacy SHA-256 hashes are automatically upgraded to PBKDF2 on successful login.
+  - **Google OAuth 2.0 Authorization Code + PKCE (RFC 7636) (`/api/auth/google/url`, `/api/auth/google/callback`):**
+    - Generates a 64-byte `code_verifier`, computes $S256$ `code_challenge` = $\text{Base64URL}(\text{SHA256}(\text{verifier}))$, a single-use `state` CSRF token, and an OpenID Connect `nonce`.
+    - Validates origin (`frontend_origin`) against an allowlist (`FRONTEND_URL`, `CORS_ORIGINS`, `localhost`, matching Vercel preview URLs) to prevent open-redirect attacks while supporting both local and deployed environments.
+    - Exchanges the authorization `code` server-side and cryptographically verifies the Google `id_token` (signature, issuer, audience, expiry with 60s clock-skew tolerance, `nonce`, and `email_verified=True`).
+    - **4-Case Account Resolution:**
+      1. **Existing Google-linked `sub`:** Logs in immediately, refreshes avatar/timestamp, restores user feature flags.
+      2. **New Email:** Atomically registers `User` + `OAuthAccount` (`provider_user_id = sub`).
+      3. **Existing Email without Google Link:**
+         - *Passwordless legacy account (`password_hash is None`):* Automatically links `OAuthAccount` and signs in.
+         - *Password-protected account:* Issues a 10-minute single-use `AccountLinkingTicket` (`linking_required`) requiring explicit password verification via `POST /api/auth/google/link` to prevent account pre-hijacking.
+      4. **Mismatched Google `sub`:** Rejects with `identity_mismatch` if the email is already bound to a different Google identity.
+  - **Session Security & Rate Limiting:**
+    - Generates 256-bit random session tokens (`secrets.token_hex(32)`), stores only their **SHA-256 hash** in `user_sessions` (30-day TTL), and cleans expired sessions.
+    - Thread-safe brute-force lockout: locks after **5 failed attempts** per canonical email or **15 failed attempts** per client IP (`X-Forwarded-For` aware) for **60 seconds** (`HTTP 429`).
+  - **Production Account Management:**
+    - Profile name updates (`PATCH /api/auth/profile`), password change / setting a password for Google accounts (`POST /api/auth/change-password`), revoke all sessions (`POST /api/auth/logout-all`), and single-use SHA-256 hashed password reset tokens (`POST /api/auth/forgot-password` + `POST /api/auth/reset-password`, 15-minute TTL) via Resend or SMTP.
 
 ---
 
-## 🇮🇳 Built-In Indian Supermarket Dataset
+### 2. Home Landing Portal & Feature Spotlight
 
-SmartMart AI includes a realistic Indian supermarket dataset generator (`project/data/generate_data.py`):
-
-- **Products (250+ SKUs across 15 categories):** Authentic Indian brands including *Amul, Mother Dairy, Aashirvaad, Tata Sampann, Fortune, Saffola, MDH, Britannia, English Oven, Nescafe, Taj Mahal, Thums Up, Lays, Haldiram's, Bikaji, Cadbury Dairy Milk, Dettol, Surf Excel, Maggi, MTR*, etc.
-- **Customers (2,000 Profiles):** Indian demographics across Tier-1 and Tier-2 cities (Mumbai, Delhi, Bangalore, Hyderabad, Pune, Chennai, Kolkata, Ahmedabad) with realistic phone numbers, pincodes, and membership tiers.
-- **Sales (50,000 Transactions):** Seasonal checkout baskets spanning a full 12-month calendar, incorporating festival demand surges (Diwali, Holi, New Year, Independence Day), weekend spikes, and Indian payment preferences (40% UPI, 20% Debit Card, 15% Credit Card, 15% Cash, 10% Net Banking).
-- **Inventory Records:** Stock counts, warehouse shelf coordinates, and safety buffer levels distributed across 8 regional distribution centers.
-- **Suppliers (15 Companies):** Prominent Indian FMCG conglomerates (*GCMMF / Amul, ITC Limited, Tata Consumer Products, Hindustan Unilever, Britannia Industries, Nestle India, Parle Products, Dabur India, Marico, Adani Wilmar*).
+- **Use & Why Needed:** Serves as the starting entry point on every visit (`HomePage.jsx`), letting users see live table counts (`Products`, `Customers`, `Sales`, `Inventory`), inspect all 12 platform capabilities via an interactive auto-playing feature carousel, generate demo data in 1 click, or jump straight to CSV upload.
+- **How It Works:** Tracks live `has_data` status via `/api/upload/status`, displays clean blueprint placeholders when no data is loaded (so visitors never mistake empty state for live store data), and unlocks the executive dashboard upon data ingestion.
 
 ---
 
-## 💻 Complete Local Setup & Execution Guide
+### 3. Universal CSV Data Setup, Auto-Mapping & Entity Synthesis
 
-Follow these step-by-step instructions to run the entire project on your local machine.
-
-### Prerequisites
-
-Ensure you have the following installed on your machine:
-- **Python:** Version `3.10` or higher (`python --version`)
-- **Node.js:** Version `18.0` or higher (`node --version`)
-- **npm:** Version `9.0` or higher (`npm --version`)
-- **Git:** (`git --version`)
+- **Use & Why Needed:** Real-world POS systems export wildly different column names (`InvoiceNo`, `Qty`, `UnitPrice`, `MRP`, `₹1,250.00`, `(45.00)`). Requiring a rigid template would block adoption.
+- **How It Works (`upload_handler.py` & `routes/upload.py`):**
+  1. **CSV Preview (`/api/upload/preview`):** Stores uploaded file bytes in `upload_state.db` (`pending_uploads`, 1-hour TTL, scoped by `user_id`), parses top 100 rows for preview, and runs `detect_column_mapping` + `detect_file_type`.
+  2. **Regex Fuzzy Column Matching:** Normalizes headers (`re.sub(r"[^a-z0-9]", "", col.lower())`) and matches against 20+ alias patterns per internal field across 5 entity types (`sales`, `products`, `customers`, `inventory`, `suppliers`).
+  3. **Currency & Numeric Sanitization (`clean_numeric_series`):** Converts parenthesized accounting negatives `(12.34)` $\rightarrow$ `-12.34`, strips currency markers (`₹`, `$`, `€`, `£`, `Rs`, `INR`, `USD`, commas, `%`), and coerces safely.
+  4. **Automatic Entity Synthesis:** If a user uploads **only `sales.csv`**, the importer automatically reverse-engineers:
+     - `products` (deriving default wholesale `cost` if absent),
+     - `inventory` (generating initial `current_stock`, `max_stock`, `reorder_point`, and warehouse aisle bins),
+     - `suppliers` (extracting unique vendors from product brands/suppliers), and
+     - `customers` (from unique `customer_id` records).
+  5. **Auto-Retraining:** When imported `sales >= 10` rows for a user, automatically spawns `train_all.py --user-id <uid>` to build all 5 ML models for that account.
+  6. **1-Click Built-in Demo Dataset & Sample Downloads:** Loads the 5 Indian retail CSVs (`project/data/*.csv`) into the user's isolated space or lets users inspect/download raw sample CSVs (`SampleDataModal.jsx`).
 
 ---
 
-### Step 1: Clone Repository
+### 4. Executive AI Dashboard
 
-Open your terminal or PowerShell and navigate to your project directory:
+- **Use & Why Needed:** Gives store leadership an instant real-time health snapshot in one screen without digging through individual operational tabs.
+- **Exact Math & Basis (`routes/ml.py` -> `/api/dashboard/summary`):**
+  - **Total Revenue:** $\sum \text{sales.total\_price}$
+  - **Total Wholesale Cost:** $\sum \left(\text{sales.quantity} \times \text{COALESCE}(\text{products.cost},\ \text{products.price} \times 0.55,\ \text{sales.unit\_price} \times 0.55,\ 0)\right)$
+    *(When wholesale `cost` is missing from uploaded CSVs, SmartMart assumes a 55% COGS baseline = 45% retail markup.)*
+  - **Total Gross Profit:** $\text{Total Revenue} - \text{Total Cost}$
+  - **Gross Profit Margin %:** $\frac{\text{Total Profit}}{\text{Total Revenue}} \times 100$
+  - **Total Transactions & Baskets:** $\text{COUNT}(\text{sales})$ and $\text{COUNT}(\text{DISTINCT basket\_id})$
+  - **Average Transaction Value (ATV):** $\text{AVG}(\text{sales.total\_price})$
+  - **Average Basket Value (ABV):** $\frac{\text{Total Revenue}}{\text{Total Baskets}}$
+  - **Low Stock Alerts:** $\text{COUNT}(*)$ where $\text{current\_stock} \le \text{reorder\_point}$
+  - **Top Category:** $\arg\max_{\text{category}} \sum \text{sales.total\_price}$
 
-```bash
-git clone https://github.com/riteesh800/smart-supermarket.git
-cd "smart-supermarket"
+---
+
+### 5. Inventory Management (Low Stock, Perishable Expiry & Dead Stock / Slow-Mover Handling)
+
+- **Use & Why Needed:** Inventory ties up working capital. Holding too little causes **stockouts** (lost revenue); holding too much or failing to rotate stock creates **spoilage** and **dead stock** (unsold capital sitting on shelves).
+- **Sub-Features, Math & Decision Basis (`routes/inventory.py`, `InventoryPanel.jsx`, `dynamic_pricing.py`, `chatbot.py`):**
+
+  1. **Stock Fill Percentage & Visual Status Color (`InventoryPanel.jsx`):**
+     $$\text{Stock Fill \%} = \text{clamp}\left(\text{round}\left(\frac{\text{current\_stock}}{\max(1,\ \text{max\_stock})} \times 100\right),\ 0,\ 100\right)$$
+     - **Red (Critical / Low):** $\text{current\_stock} \le \text{reorder\_point}$
+     - **Amber (Warning Buffer):** $\text{reorder\_point} < \text{current\_stock} \le 1.5 \times \text{reorder\_point}$
+     - **Green (Healthy):** $\text{current\_stock} > 1.5 \times \text{reorder\_point}$
+
+  2. **Low-Stock Alerts & 1-Click Restocking (`/api/inventory/low-stock`, `/api/inventory/restock/{product_id}`):**
+     - **Trigger Condition:** $\text{current\_stock} \le \text{reorder\_point}$
+     - **Deficit Basis:** $\text{Shortage} = \text{reorder\_point} - \text{current\_stock}$
+     - **Restock Cap Math:** Adds `+50` units (default) capped at warehouse shelf capacity:
+       $$\text{new\_stock} = \min(\text{max\_stock},\ \text{current\_stock} + \text{quantity})$$
+       and updates `last_restock_date` to today's date.
+
+  3. **Perishable Expiry Monitoring (`/api/inventory/expiring-soon`):**
+     - **Basis:** Combines each product's `shelf_life_days` (`products` table) with its `last_restock_date` (`inventory` table).
+     - **Exact Math:**
+       $$\text{Days Since Restock} = \text{CurrentDate} - \text{last\_restock\_date}$$
+       $$\text{Days Remaining} = \text{shelf\_life\_days} - \text{Days Since Restock}$$
+     - **Filter Window:** Surfaces items where $-30 < \text{Days Remaining} \le 7$ days (in SmartBot's `expiring` query: $\le 14$ days).
+     - **Classification:** Items with $\text{Days Remaining} < 0$ are flagged red as **Expired** (`-|days|d`); items $0\text{--}7$ days are flagged amber as **Expiring Soon** for immediate clearance discounting or FIFO shelf rotation.
+
+  4. **Dead Stock, Slow-Moving & Overstocked Capital Identification (`dynamic_pricing.py` & `chatbot.py`):**
+     - **Use:** Detects stagnant/slow-moving inventory ("dead stock") that sits unsold in the warehouse or risks expiring before selling through, so managers can liquidate it via clearance markdowns and free up cash flow and shelf space.
+     - **How Dead Stock / Stagnant & Overstocked Inventory Is Calculated (Multi-Factor Basis):**
+       1. **Average Daily Sales Velocity ($\bar{v}$):**
+          $$\bar{v} = \frac{\sum \text{quantity sold}}{\max(1,\ t_{\max} - t_{\min}\ \text{in days})}$$
+       2. **30-Day Recent Velocity ($Q_{30}$):** Sum of units sold in the latest 30-day window ($t \ge t_{\max} - 30\text{ days}$).
+       3. **Days of Stock Coverage (Run-Out / Stagnation Horizon):**
+          $$\text{Days of Stock} = \begin{cases} \dfrac{\text{current\_stock}}{\bar{v}}, & \text{if } \bar{v} > 0 \\ 999 \text{ (stagnant / zero movement)}, & \text{if } \bar{v} = 0 \end{cases}$$
+       4. **Dead-Stock / Overstock Clearance Trigger Rules:**
+          - **Overstocked + Slowing Demand Trigger:**
+            $$\text{current\_stock} > 3 \times \text{reorder\_point} \quad \text{AND} \quad Q_{30} < 15 \times \bar{v}$$
+            Calculates a progressive markdown percentage between **5% and 20%**:
+            $$\text{discount} = \min\left(0.20,\ \max\left(0.05,\ \left(\frac{\text{current\_stock}}{\max(1,\ 3 \times \text{reorder\_point})} - 1\right) \times 0.10\right)\right)$$
+          - **Perishable Dead-Stock Risk Trigger:**
+            $$\text{shelf\_life\_days} \le 7 \quad \text{AND} \quad \text{Days of Stock} > 14$$
+            Applies an immediate **15% clearance markdown** ($\text{Suggested Price} = 0.85 \times \text{current\_price}$) because current stock will outlast shelf life at current velocity.
+          - **Slowest Sellers Ranking (`worst_sellers` in SmartBot):** Ranks SKUs ascending by $\sum \text{total\_price}$ and $\sum \text{quantity}$ (`ORDER BY revenue ASC`) to surface lowest-velocity products per time period.
+
+  5. **Stock by Category & Product Catalog Creation (`/api/inventory/by-category`, `POST /api/inventory`):**
+     - Aggregates `COUNT(*)`, `SUM(current_stock)`, `ROUND(AVG(current_stock), 1)`, and `low_stock_count` per category.
+     - Auto-generates sequential SKU IDs (`P0001`, `P0002`, ...) and links supplier foreign keys when adding new products.
+
+---
+
+### 6. Sales Insights & Transaction Analytics
+
+- **Use & Why Needed:** Tracks cash flow velocity, identifies hero products driving the top 20% of revenue, and breaks down department contributions.
+- **Exact Math & Basis (`routes/sales.py`):**
+  - **Daily & Monthly Revenue (`/api/sales/revenue`):** Groups `sales` by `SUBSTR(timestamp, 1, 10)` (day) and `SUBSTR(timestamp, 1, 7)` (month), computing `SUM(total_price)`, `COUNT(*)` transactions, and `SUM(quantity)` units.
+  - **Best Sellers (`/api/sales/best-sellers`):** Ranks top 20 products descending by `SUM(total_price)` alongside `SUM(quantity)` and `COUNT(sale_id)`.
+  - **Sales by Category (`/api/sales/by-category`):** Aggregates revenue, units, transaction count, and average line-item value (`AVG(total_price)`) per category.
+
+---
+
+### 7. Sales Heatmap, Payment Breakdown & Category Profit Margins
+
+- **Use & Why Needed:** Enables data-driven cashier shift scheduling, checkout lane planning, payment-processor fee optimization, and category P&L auditing.
+- **Exact Math & Basis (`routes/sales.py` & `SalesHeatmapPanel.jsx`):**
+  - **7 $\times$ 24 Hourly Footfall Heatmap (`/api/sales/hourly-heatmap`):**
+    - Extracts `day_of_week` ($0\text{--}6$, Sun–Sat) and `hour` ($0\text{--}23$) dialect-safely (`EXTRACT(DOW/HOUR ...)` on PostgreSQL; `strftime('%w'/'%H', ...)` on SQLite).
+    - Normalizes cell intensity as $\text{intensity} = \frac{\text{cell\_sales\_count}}{\max(\text{all cells})}$, mapping across 6 color tiers ($>0.8$, $>0.6$, $>0.4$, $>0.2$, $>0.05$, $\le 0.05$).
+    - Identifies the peak 3-hour rush window centered on $\arg\max_h \sum_{\text{day}} \text{sales\_count}(d, h)$.
+  - **Payment Method Breakdown (`/api/sales/payment-breakdown`):** Groups by `payment_method` (UPI, Credit Card, Debit Card, Cash, Digital Wallet) to report transaction count, total revenue, and average ticket size (`AVG(total_price)`).
+  - **Category Profit Margin Analysis (`/api/sales/profit-margins`):**
+    $$\text{Category Cost} = \sum \left(\text{quantity} \times \text{COALESCE}(\text{cost},\ \text{price} \times 0.55,\ \text{unit\_price} \times 0.55,\ 0)\right)$$
+    $$\text{Category Profit} = \sum \text{total\_price} - \text{Category Cost}$$
+    $$\text{Margin \%} = \frac{\text{Category Profit}}{\text{Category Revenue}} \times 100$$
+
+---
+
+### 8. Customer Analytics, RFM Segmentation, Demographics & Retention
+
+- **Use & Why Needed:** Acquiring new shoppers costs more than retaining existing ones. Dividing customers into behavioral segments allows targeted loyalty rewards for VIPs and automated win-back offers before high-value shoppers churn.
+- **Exact Math & Basis (`customer_segmentation.py` & `routes/customers.py`):**
+  - **RFM Extraction:** Computed from `sales` using `reference_date = max(sales.date)`:
+    - **Recency ($R$):** $(t_{\text{ref}} - t_{\text{last\_purchase}})$ in days (lower = more recent).
+    - **Frequency ($F$):** $\text{COUNT}(\text{DISTINCT sale\_id})$ per customer.
+    - **Monetary ($M$):** $\sum \text{total\_price}$ per customer.
+  - **K-Means Behavioral Clustering:** Scales $(R, F, M)$ with `StandardScaler` ($\mu = 0, \sigma = 1$), fits `KMeans(n_clusters=min(5, n_samples), random_state=42, n_init=10)`, sorts clusters descending by average monetary value, and assigns labels: `Champions`, `Loyal Customers`, `Potential`, `At Risk`, and `Lost`.
+  - **Demographic Buckets (`/api/customers/demographics`):** Groups shoppers into age cohorts (`18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65+`, `Unknown`), gender distribution, membership tier hierarchy (`Platinum`, `Gold`, `Silver`, `Bronze`), and preferred store sections.
+  - **Monthly Active Customer Retention (`/api/customers/retention`):** Tracks `COUNT(DISTINCT customer_id)`, `COUNT(DISTINCT basket_id)`, and `SUM(total_price)` per calendar month.
+  - **CSV Export (`/api/customers/export`):** Streams the user's isolated customer directory as `customers_export.csv`.
+
+---
+
+### 9. Supplier & Logistics Hub
+
+- **Use & Why Needed:** Prevents single-vendor dependency, tracks delivery delays (lead time), and pairs revenue contribution with vendor reliability to strengthen contract negotiations.
+- **Exact Math & Basis (`routes/suppliers.py`):**
+  - **Catalog Coverage (`/api/suppliers`):** Left-joins `suppliers` with `products` on `supplier_id` to report `products_supplied`, `lead_time_days`, and `reliability_score` (ordered descending by reliability).
+  - **Vendor Revenue Performance (`/api/suppliers/performance`):** 3-table join (`suppliers` $\rightarrow$ `products` $\rightarrow$ `sales`) calculating `products_supplied`, `categories_covered`, `total_revenue_generated`, and `total_units_sold` per vendor.
+
+---
+
+### 10. Machine Learning Demand Forecasting
+
+- **Use & Why Needed:** Supermarket demand fluctuates strongly by day of week (weekend grocery rushes) and overall trend. Predicting 30-day category demand lets procurement schedule replenishment before stockouts occur.
+- **Exact Pipeline (`demand_forecast.py` & `routes/ml.py`):**
+  1. Aggregates daily `quantity` per category and reindexes onto a continuous calendar grid (`freq="D"`), filling zero-sale gaps with `0` so time-series seasonality remains aligned.
+  2. Runs a **3-tier cascading model selection strategy** for 30 future days (`steps=30`), clamping predictions at $\ge 0$:
+     - **Tier 1 (Primary, $n \ge 14$ days):** `Holt-Winters Exponential Smoothing` (`trend="add"`, `seasonal="add"`, `seasonal_periods=7`, `initialization_method="estimated"`).
+     - **Tier 2 (Fallback, $n \ge 14$ days):** `SARIMAX` with `order=(1, 1, 1)` and `seasonal_order=(1, 0, 1, 7)`.
+     - **Tier 3 (Sparse-data Fallback):** `Seasonal Naive` repeating the last 7-day cycle plus variance-scaled Gaussian noise ($\mathcal{N}(0, 0.15 \cdot \sigma_{30d})$).
+
+---
+
+### 11. AI Product Recommendations (Market Basket Analysis)
+
+- **Use & Why Needed:** Discovers hidden item affinities ("customers who buy Item A also buy Item B") to power end-cap shelf placement, cross-selling suggestions, and promotional combo bundles.
+- **Exact Math & Basis (`recommender.py` & `routes/ml.py`):**
+  - **3-Tier Basket Construction (`build_baskets`):** Groups line items by `basket_id` ($\ge 2$ items); if absent, falls back to `(customer_id, date)` or 15-minute checkout timestamp windows (`floor("15min")`).
+  - **Dynamic Support Thresholds:**
+    - Minimum item frequency: $\max(2,\ \lfloor 0.005 \times N_{\text{baskets}} \rfloor)$
+    - Minimum pair frequency: $\max(1,\ \lfloor 0.0008 \times N_{\text{baskets}} \rfloor)$
+    - Minimum rule confidence: $0.03$ ($3\%$)
+  - **Association Metrics:**
+    $$\text{Support}(A \rightarrow B) = \frac{\text{count}(A \cap B)}{N_{\text{baskets}}}$$
+    $$\text{Confidence}(A \rightarrow B) = \frac{\text{count}(A \cap B)}{\text{count}(A)}$$
+    $$\text{Lift}(A \rightarrow B) = \frac{\text{Confidence}(A \rightarrow B)}{\text{count}(B) / N_{\text{baskets}}}$$
+  - Rules are sorted descending by **Lift** (values $> 1.0$ confirm positive co-purchase affinity beyond random chance).
+
+---
+
+### 12. Dynamic AI Pricing & Dead-Stock Clearance Engine
+
+- **Use & Why Needed:** Static pricing leaves margin on the table during high-demand/low-stock shortages and lets overstocked/perishable goods turn into dead stock.
+- **Exact Decision Rules & Math (`dynamic_pricing.py`):**
+  - Computes 30-day recent demand ($Q_{30}$), historical average daily velocity ($\bar{v}$), and `days_remaining = current_stock / avg_daily`:
+    1. **Scarcity Markup (`Increase`, +5% to +15%, confidence `0.80`):**
+       When $\text{stock} \le \text{reorder\_point}$ and $Q_{30} > 20 \cdot \bar{v}$:
+       $$\text{increase} = \min\left(0.15,\ \max\left(0.05,\ 1 - \frac{\text{stock}}{\max(1,\ \text{reorder\_point})}\right)\right)$$
+    2. **Stockout-Imminent Premium (`Increase`, +12%, confidence `0.85`):**
+       When $\text{days\_remaining} < 7$ and $Q_{30} > 25 \cdot \bar{v}$ $\implies$ $\text{price} \times 1.12$.
+    3. **Dead-Stock / Overstock Clearance (`Decrease`, -5% to -20%, confidence `0.75`):**
+       When $\text{stock} > 3 \cdot \text{reorder\_point}$ and $Q_{30} < 15 \cdot \bar{v}$:
+       $$\text{decrease} = \min\left(0.20,\ \max\left(0.05,\ \left(\frac{\text{stock}}{\max(1,\ 3 \cdot \text{reorder\_point})} - 1\right) \times 0.10\right)\right)$$
+    4. **Perishable Expiry Clearance (`Decrease`, -15%, confidence `0.70`):**
+       When $\text{shelf\_life\_days} \le 7$ and $\text{days\_remaining} > 14$ $\implies$ $\text{price} \times 0.85$.
+    5. **Equilibrium (`Hold`, 0%, confidence `0.50`):** Otherwise holds current price.
+  - Suggestions are sorted by $|\text{price\_change\_pct}|$ descending.
+
+---
+
+### 13. Anomaly & Fraud Detection
+
+- **Use & Why Needed:** Catches POS register crashes, power/network outages (sudden drops), cashier scanning errors, bulk wholesale sweeps, or viral surges (sudden spikes) that distort averages.
+- **Exact Math & Features (`anomaly_detection.py`):**
+  - Aggregates daily metrics: `total_sales`, `total_quantity`, `num_transactions`, `unique_products`, plus 7-day rolling baseline:
+    $$\text{sales\_7d\_avg}_t = \frac{1}{\min(7, t)} \sum_{i=\max(1, t-6)}^{t} \text{total\_sales}_i$$
+    $$\text{sales\_deviation}_t = \text{total\_sales}_t - \text{sales\_7d\_avg}_t$$
+  - Fits `IsolationForest(contamination=0.05, random_state=42, n_estimators=100)` across `[total_sales, total_quantity, num_transactions, sales_deviation, unique_products]` (minimum 5 days required; falls back to `contamination='auto'` if needed).
+  - **Classification:** `anomaly_score == -1` flags an outlier as **Spike** ($\text{sales\_deviation} > 0$) or **Drop** ($\le 0$), with severity **High** if $|\text{sales\_deviation}| > \text{median}(|\text{deviations}|)$, else **Medium**.
+
+---
+
+### 14. SmartBot v2 — Conversational AI Store Copilot
+
+- **Use & Why Needed:** Lets store managers ask questions in plain English ("compare Dairy vs Bakery", "which items need restocking?", "revenue last month") and receive immediate SQL-backed metrics and interactive charts without navigating menus.
+- **How It Works (`routes/chatbot.py` & `ChatBot.jsx`):**
+  - **Weighted Intent Scoring (`score_intent`):** Scores 25+ intents (revenue, monthly trends, best/worst sellers, low stock, expiring items, margins, supplier performance, peak hours, payment breakdown, RFM segments, category comparisons, product search) using regex patterns (`+3.0`), multi-word phrase matches (`+2.0 + 0.5 * words`), and token overlap (`+0.5 * overlap`) scaled by intent weight.
+  - **Temporal NLP Extraction (`extract_time_filter`):** Resolves natural phrases like `"today"`, `"yesterday"`, `"last 7 days"`, `"this month"`, `"last month"`, or specific month names relative to the dataset's actual date range (`MAX(timestamp)`).
+  - **Fuzzy Entity & Category Resolution:** Uses `difflib.SequenceMatcher` (threshold `>= 0.6`, substring boost `0.85`) to match misspelled product or category names.
+  - **Multi-Tenant SQL Rewriting (`scope_sql`):** Automatically wraps every `FROM` / `JOIN` reference to `sales`, `products`, `customers`, `inventory`, and `suppliers` into `(SELECT * FROM <table> WHERE user_id = :_bot_uid)` so SmartBot can never leak another user's data.
+  - **Context Memory & LRU Eviction:** Maintains up to `100` active sessions with a `30`-minute TTL (`_SESSION_TTL = 1800s`), supporting follow-up refinements and returning structured `chart` payloads rendered with Recharts inside chat bubbles.
+
+---
+
+### 15. Dynamic Feature Flags, Source Inspector & Glassmorphic UI System
+
+- **Dynamic Feature Flags (`upload_handler.py` & `LockedFeaturePopover.jsx`):** Automatically activates or locks sidebar panels based on which tables and columns exist (`sales >= 10` rows for ML forecast/recommendations/anomalies; `customers` or `customer_id` for customer analytics; etc.). Hovering over any locked item explains the exact CSV file and columns required.
+- **Source Transparency (`SourceButton.jsx` & `constants/sources.js`):** Every KPI card and chart has an inspectable source badge showing its plain-English meaning, exact mathematical formula, database columns (dynamically resolved to the user's uploaded CSV column names via `ColumnMappingContext.jsx`), and retail use case.
+- **Custom Theme Dialogs & Error Boundaries (`ThemeDialog.jsx`, `ErrorBoundary.jsx`):** Replaces browser `alert`/`confirm` popups with keyboard-accessible glassmorphic modals and isolates panel crashes cleanly.
+
+---
+
+## Algorithms Deep-Dive: What They Do & Why They Were Chosen
+
+| Module / Domain | Algorithm / Technique | What It Does | Why It Was Chosen |
+|---|---|---|---|
+| **Demand Forecasting** | **Holt-Winters Exponential Smoothing** + **SARIMAX `(1,1,1)(1,0,1,7)`** + **Seasonal Naive** | Decomposes daily sales into level, additive linear trend, and 7-day weekly seasonality to forecast 30 days per category. | Grocery shopping follows strong 7-day weekend/weekday cycles. Holt-Winters fits fast on small/medium daily series (`>=14` days) without GPU overhead; SARIMAX and Seasonal Naive guarantee graceful degradation on irregular or sparse CSV uploads. |
+| **Customer Segmentation** | **RFM Scoring** + **StandardScaler** + **K-Means ($k=5$)** | Maps purchase logs into Recency, Frequency, and Monetary space, standardizes scales, and partitions customers into 5 behavioral clusters. | Standardizing prevents large rupee totals from overpowering frequency/recency distances; K-Means runs in milliseconds on thousands of shoppers and adapts automatically if `n_samples < 5`. |
+| **Recommendations** | **Apriori-Style Frequent Itemset & Association Rule Mining** | Counts single-item and 2-itemset basket co-occurrences to derive Support, Confidence, and Lift rules. | Produces deterministic, explainable retail rules ("Buy A $\rightarrow$ Promote B with 3.2x Lift") directly usable by store merchandisers, even when `basket_id` must be inferred from `(customer_id, date)` or 15-minute windows. |
+| **Anomaly Detection** | **7-Day Rolling Baseline** + **Isolation Forest (`n_estimators=100`, `contamination=0.05`)** | Builds random binary decision trees that isolate outlier days with shorter average path lengths across 5 daily volume/revenue features. | Unsupervised (requires no labeled fraud dataset), handles non-linear multi-feature outliers (e.g., high revenue with unusually few products), and pairs cleanly with rolling 7-day deviation to distinguish Spikes from Drops. |
+| **Dynamic Pricing** | **Velocity & Inventory-Coverage Heuristic Engine** | Evaluates 30-day demand velocity, stock coverage days, reorder thresholds, and shelf life to suggest Increase / Decrease / Hold actions. | Transparent, auditable rules prevent dangerous ML price swings (e.g., discounting scarce staples or overpricing expiring perishables) and explain every price recommendation in plain English. |
+| **SmartBot v2 NLP** | **Weighted Intent Scoring** + **Regex Temporal Parser** + **Ratcliff/Obershelp (`SequenceMatcher`)** | Classifies user intent, extracts date ranges, fuzzy-matches product/category names, and runs user-isolated SQL queries. | Deterministic, zero-latency, zero external LLM API cost, zero hallucinated figures — every number comes straight from live SQL on the user's isolated store tables. |
+| **CSV Schema Mapper** | **Regex Pattern Matching on Normalized Headers** | Strips punctuation/casing and tests column names against 20+ industry aliases per field. | Handles heterogeneous real-world POS exports without requiring users to rename CSV headers before uploading. |
+| **Authentication & Security** | **PBKDF2-HMAC-SHA256 (120k rounds)** + **OAuth 2.0 PKCE (S256)** + **SHA-256 Session Hashing** | Protects passwords against rainbow/brute-force attacks, prevents authorization code interception, and protects session tokens if DB snapshots leak. | Industry-standard cryptographic primitives available natively in Python's stdlib (`hashlib`, `hmac`, `secrets`) with zero fragile dependencies. |
+
+---
+
+## Database Schema & Multi-Tenant Isolation
+
+Every operational data table uses a **composite primary key `(user_id, <entity_id>)`** and indexed `user_id` queries so User A can never access, mutate, or reset User B's data.
+
+| Table | Primary Key | Key Columns & Purpose |
+|---|---|---|
+| `users` | `id` | `email` (unique), `canonical_email` (indexed Gmail canonical ID), `name`, `auth_provider` (`email` / `google`), `password_hash` (PBKDF2 or `NULL`), `avatar_url`, `created_at`, `last_login_at`, `state_data` (JSON). |
+| `user_sessions` | `token` | SHA-256 hash of 256-bit bearer token, `user_id` (FK), `created_at`, `expires_at` (30-day TTL). |
+| `oauth_accounts` | `id` | `user_id` (FK), `provider` (`google`), `provider_user_id` (Google `sub`, unique constraint `uq_provider_user_id`), `email`, `email_verified`. |
+| `oauth_states` | `state` | Single-use PKCE `code_verifier`, OIDC `nonce`, `redirect_uri`, `dest`, `frontend_url`, `expires_at` (10-min TTL). |
+| `account_linking_tickets` | `ticket` | Single-use linking ticket for Case 3b (`user_id`, `provider_user_id`, `email`, `avatar_url`, `expires_at`). |
+| `password_reset_tokens` | `token_hash` | SHA-256 hashed single-use reset token, `user_id` (FK), `expires_at` (15-min TTL), `used_at`. |
+| `products` | `(user_id, product_id)` | `name`, `category`, `price`, `cost`, `supplier`, `supplier_id`, `shelf_life_days`, `unit`. |
+| `inventory` | `(user_id, product_id)` | `current_stock`, `max_stock`, `reorder_point`, `last_restock_date`, `warehouse_location`. |
+| `sales` | `(user_id, sale_id)` | `basket_id`, `product_id`, `customer_id`, `quantity`, `unit_price`, `discount`, `total_price`, `timestamp`, `payment_method`. |
+| `customers` | `(user_id, customer_id)` | `first_name`, `last_name`, `age`, `gender`, `membership_tier`, `email`, `phone`, `zip_code`, `loyalty_points`, `preferred_section`, `join_date`. |
+| `suppliers` | `(user_id, supplier_id)` | `name`, `contact_email`, `lead_time_days`, `reliability_score`. |
+
+In addition, `upload_state.db` persists `pending_uploads` (1-hour TTL) and user-scoped `app_state` (`feature_flags:<user_id>`, `mapping_info:<user_id>`).
+
+---
+
+## REST API Reference
+
+| Group | Method & Endpoint | Description |
+|---|---|---|
+| **Health** | `GET /` & `GET /api/health` | Root API banner and live DB connectivity check. |
+| **Auth** | `POST /api/auth/register` | Register Email/Password account with canonical Gmail check & validation. |
+| | `POST /api/auth/login` | Authenticate with rate limiting, legacy hash upgrade & state restoration. |
+| | `POST /api/auth/check-email` | Check whether an email/canonical Gmail already exists. |
+| | `GET /api/auth/google/config-status` | Return whether Google OAuth credentials are configured and active redirect URI. |
+| | `GET /api/auth/google/url` & `GET /api/auth/google` | Generate/redirect to Google OAuth 2.0 PKCE URL (`prompt=select_account`). |
+| | `GET /api/auth/google/callback` | Verify Google OAuth code + ID token, resolve account (Cases 1–4), issue session. |
+| | `POST /api/auth/google` | Direct Google ID Token verification endpoint (GIS / mobile clients). |
+| | `POST /api/auth/google/link` | Explicitly link Google `sub` to an existing password account via ticket + password. |
+| | `GET /api/auth/me` | Validate Bearer session token and return user profile + `has_password`. |
+| | `PATCH /api/auth/profile` & `POST /api/auth/profile` | Update authenticated user's display name. |
+| | `POST /api/auth/change-password` | Change password or set an initial password on a Google-only account. |
+| | `POST /api/auth/forgot-password` & `POST /api/auth/reset-password` | Send single-use reset token (if Resend/SMTP configured) and update password. |
+| | `POST /api/auth/save-state` | Persist user UI state JSON in `users.state_data`. |
+| | `POST /api/auth/logout` & `POST /api/auth/logout-all` | Terminate current session or revoke all active sessions across devices. |
+| **Upload & Data** | `GET /api/upload/status` | Per-user feature flags, dialect-safe table row counts, and column metadata. |
+| | `POST /api/upload/preview` | Upload CSV, detect file type, and auto-map columns via regex. |
+| | `POST /api/upload/import` | Import mapped CSV into user-isolated tables, synthesize missing entities, train ML. |
+| | `POST /api/upload/load-demo` | Seed built-in Indian supermarket dataset into isolated user space & train models. |
+| | `POST /api/upload/reset` | Clear all data and ML artifacts strictly for the current user. |
+| | `GET /api/upload/sample-datasets` & `.../download` | Preview metadata and download the 5 built-in sample CSVs. |
+| **Dashboard & ML** | `GET /api/dashboard/summary` | Executive KPIs (revenue, cost, profit, margin %, baskets, low-stock count). |
+| | `GET /api/forecast` & `GET /api/forecast/{category}` | 30-day Holt-Winters / SARIMAX demand forecasts per category. |
+| | `GET /api/recommendations` | Apriori basket association rules (Support, Confidence, Lift) & suggestions. |
+| | `GET /api/anomalies` | Isolation Forest anomalous sales days (spikes, drops, 7-day deviation). |
+| | `GET /api/pricing` | Dynamic pricing & dead-stock/perishable clearance suggestions. |
+| | `POST /api/ml/retrain` | Retrain all 5 ML models for the authenticated user. |
+| **Operations** | `GET /api/inventory`, `/all`, `/low-stock`, `/by-category`, `/expiring-soon`, `/categories` | Paginated inventory, low-stock alerts, category summaries, and perishable expiry alerts. |
+| | `POST /api/inventory` & `POST /api/inventory/restock/{product_id}` | Add new SKU or restock existing inventory (capped at `max_stock`). |
+| | `GET /api/sales`, `/revenue`, `/best-sellers`, `/by-category`, `/hourly-heatmap`, `/payment-breakdown`, `/profit-margins` | Sales transactions, daily/monthly series, rankings, 7x24 heatmap, tender split, and margins. |
+| | `GET /api/customers`, `/export`, `/segments`, `/segments/all`, `/top`, `/demographics`, `/retention`, `POST /api/customers` | Paginated customers, CSV download, K-Means RFM segments, demographics, and retention. |
+| | `GET /api/suppliers`, `/performance`, `/{supplier_id}` | Supplier directory, lead times, reliability scores, and vendor revenue contribution. |
+| **SmartBot v2** | `POST /api/chat` | Conversational NLP query returning formatted answers, lists, tables, and Recharts payloads. |
+
+---
+
+## Project Structure
+
+```text
+Project 1 Supermarket AI/
+├── README.md
+├── render.yaml                              # Render web service build & start configuration
+└── project/
+    ├── backend/
+    │   ├── main.py                          # FastAPI entry point, CORS, /api/health, router mounts
+    │   ├── database.py                      # PG (Supabase Pooler) / SQLite WAL engine & ORM models
+    │   ├── auth.py                          # Bearer SHA-256 lookup, GuestUser, canonical Gmail normalization
+    │   ├── migrate_db.py                    # Standalone table creation + migration runner
+    │   ├── migrate_multitenant.py           # Multi-tenant PK & auth column auto-migration (PG + SQLite)
+    │   ├── upload_handler.py                # Regex column mapper, currency cleaner, entity synthesizer
+    │   ├── upload_store.py                  # SQLite upload_state.db store (uploads, flags, mappings)
+    │   ├── requirements.txt                 # Python backend & ML dependencies
+    │   ├── .env.example                     # Backend environment variable template
+    │   ├── routes/
+    │   │   ├── auth_routes.py               # Email/Password, Google OAuth PKCE, linking, reset, profile
+    │   │   ├── upload.py                    # CSV preview/import, demo loader, reset, status
+    │   │   ├── inventory.py                 # Stock, low-stock, expiry monitoring, add & restock
+    │   │   ├── sales.py                     # Revenue, best sellers, 7x24 heatmap, payments, margins
+    │   │   ├── customers.py                 # Customer CRUD, CSV export, RFM segments, demographics
+    │   │   ├── suppliers.py                 # Vendor metrics & performance scorecards
+    │   │   ├── ml.py                        # Forecast, recommendations, anomalies, pricing, KPI summary
+    │   │   └── chatbot.py                   # SmartBot v2 NLP engine + scope_sql tenant isolation
+    │   └── tests/
+    │       ├── test_auth_google.py          # PKCE, OAuth Cases 1-4, linking, rate limits, reset tests
+    │       └── test_user_isolation.py       # Canonical Gmail uniqueness & strict multi-tenant tests
+    ├── ml_models/
+    │   ├── data_loader.py                   # PG -> SQLite -> CSV user-scoped data loader
+    │   ├── demand_forecast.py               # Holt-Winters + SARIMAX + Seasonal Naive forecaster
+    │   ├── customer_segmentation.py         # RFM extraction + StandardScaler + K-Means
+    │   ├── recommender.py                   # Apriori market basket association rule miner
+    │   ├── anomaly_detection.py             # 7-day rolling features + Isolation Forest
+    │   ├── dynamic_pricing.py               # Demand velocity, stock coverage & clearance pricing
+    │   ├── train_all.py                     # Master training orchestrator (--user-id scoped)
+    │   └── saved/                           # Per-user serialized .joblib model artifacts
+    ├── data/
+    │   ├── generate_data.py                 # Synthetic Indian supermarket dataset generator
+    │   ├── products.csv                     # 250+ products across 15 categories
+    │   ├── customers.csv                    # 2,000 loyalty customer profiles
+    │   ├── sales.csv                        # 50,000 retail checkout rows
+    │   ├── inventory.csv                    # Warehouse stock levels & reorder thresholds
+    │   └── suppliers.csv                    # 15+ wholesale suppliers with lead times & scores
+    └── frontend/
+        ├── index.html                       # HTML5 entry + Google Identity Services script
+        ├── package.json                     # React 19, Vite 8, Recharts 3.8
+        ├── vite.config.js                   # Local dev proxy (/api -> http://localhost:8000)
+        ├── vercel.json                      # Vercel SPA rewrite rules
+        ├── .env.example                     # Frontend environment variable template
+        └── src/
+            ├── App.jsx                      # Layout shell, panel router, auth state sync
+            ├── index.css                    # Custom dark glassmorphic UI design system
+            ├── services/api.js              # Timeout-protected fetch client & auth endpoints
+            ├── context/
+            │   ├── AuthContext.jsx          # Session persistence, OAuth callback & reset handling
+            │   └── ColumnMappingContext.jsx # Dynamic CSV column display resolution
+            ├── constants/
+            │   ├── colors.js                # Chart and category color palettes
+            │   ├── featureRequirements.js   # Locked feature column requirements
+            │   └── sources.js               # Formula, column & business-case metadata
+            └── components/
+                ├── AuthModal.jsx            # Login, Register, Google OAuth, Linking, Reset & Account Settings
+                ├── HomePage.jsx             # Landing portal, auth bar, feature spotlight carousel
+                ├── Sidebar.jsx              # Navigation with dynamic feature lock popovers
+                ├── DataSetupPanel.jsx       # CSV upload, mapping confirmation, demo data & reset
+                ├── DashboardOverview.jsx    # Executive KPIs, revenue charts & alerts
+                ├── InventoryPanel.jsx       # Stock levels, low-stock & expiry monitoring, restock
+                ├── SalesInsightsPanel.jsx   # Revenue trends, best sellers & category shares
+                ├── SalesHeatmapPanel.jsx    # 7x24 heatmap, payment breakdown & profit margins
+                ├── CustomerAnalyticsPanel.jsx # RFM clusters, scatter matrix, demographics & retention
+                ├── SupplierPanel.jsx        # Supplier scorecards, lead times & revenue attribution
+                ├── DemandForecastPanel.jsx  # 30-day category forecast curves & tables
+                ├── RecommendationsPanel.jsx # Apriori co-purchase rules & bundle suggestions
+                ├── DynamicPricingPanel.jsx  # Markup / clearance markdown suggestions & rationale
+                ├── AnomaliesPanel.jsx       # Anomaly timeline & audit table
+                ├── ChatBot.jsx              # Floating SmartBot v2 with inline Recharts
+                ├── SampleDataModal.jsx      # Sample CSV preview & download dialog
+                ├── SourceButton.jsx         # Formula & column audit popover
+                ├── LockedFeaturePopover.jsx # Hover guide for locked sidebar modules
+                ├── ThemeDialog.jsx          # Glassmorphic alert/confirm modal
+                └── ErrorBoundary.jsx        # Graceful component crash recovery
 ```
 
 ---
 
-### Step 2: Backend Environment & Dependencies
+## Local Setup & Deployment Guide
 
-Navigate to the project backend folder:
+### 1. Backend Setup
+```bash
+cd project/backend
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
+
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+*(Optional)* Generate sample CSV datasets and pre-train default models:
+```bash
+python ../data/generate_data.py
+python ../ml_models/train_all.py
+```
+
+Run schema migrations and start FastAPI:
+```bash
+python migrate_db.py
+uvicorn main:app --reload --port 8000
+```
+API docs are available at `http://localhost:8000/docs`.
+
+### 2. Frontend Setup
+Open a separate terminal:
+```bash
+cd project/frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+Open **`http://localhost:5173`** (Vite proxies `/api/*` requests to `http://localhost:8000`).
+
+### 3. Production Deployment (Vercel + Render + Supabase)
+- **Backend (Render via `render.yaml`):**
+  - Build command: `pip install -r backend/requirements.txt && python ml_models/train_all.py`
+  - Start command: `cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT`
+  - Set `DATABASE_URL` (Supabase Transaction Pooler URI on port `6543`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (`https://<your-render-app>.onrender.com/api/auth/google/callback`), `FRONTEND_URL` (`https://<your-vercel-app>.vercel.app`), and `CORS_ORIGINS`.
+- **Frontend (Vercel):**
+  - Root directory: `project/frontend`
+  - Set `VITE_API_BASE_URL=https://<your-render-app>.onrender.com/api` and `VITE_API_KEY` matching `SMARTMART_API_KEY`.
+
+---
+
+## Environment Variables Reference
+
+### Backend (`project/backend/.env`)
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | *(empty — uses SQLite)* | PostgreSQL connection string (Supabase Transaction Pooler port `6543` supported). |
+| `SMARTMART_API_KEY` | `dev-key` | Header key (`X-API-Key`) for admin/maintenance endpoints. |
+| `CORS_ORIGINS` | `*` | Allowed frontend origins (comma-separated URLs or `*`). |
+| `GOOGLE_CLIENT_ID` | *(empty)* | Google Cloud Console OAuth 2.0 Web Client ID. |
+| `GOOGLE_CLIENT_SECRET` | *(empty)* | Google Cloud Console OAuth 2.0 Client Secret. |
+| `GOOGLE_REDIRECT_URI` | `http://localhost:8000/api/auth/google/callback` | Exact Authorized Redirect URI configured in Google Cloud Console. |
+| `FRONTEND_URL` | `http://localhost:5173` | Fallback frontend URL for post-OAuth and reset-password redirects. |
+| `RESEND_API_KEY` | *(empty)* | Optional Resend API key for password-reset email delivery. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | *(empty / 587)* | Optional SMTP TLS credentials if using SMTP instead of Resend. |
+| `EMAIL_FROM` | `no-reply@smartmart.ai` | Sender address for password-reset emails. |
+
+### Frontend (`project/frontend/.env`)
+| Variable | Default | Purpose |
+|---|---|---|
+| `VITE_API_BASE_URL` | `/api` | Backend `/api` base URL (leave blank locally to use Vite proxy). |
+| `VITE_API_KEY` | `dev-key` | Must match `SMARTMART_API_KEY` on the backend. |
+| `VITE_GOOGLE_CLIENT_ID` | *(empty)* | Optional Google Web Client ID for Google Identity Services SDK. |
+
+---
+
+## Automated Testing
+
+Run the backend unit and integration test suite (`27` tests covering Google OAuth PKCE, all 4 account resolution cases, replay defense, canonical Gmail uniqueness, multi-tenant data isolation, rate limiting, password reset, and session persistence):
 
 ```bash
 cd project/backend
+pytest -v
 ```
 
-Create a Python virtual environment:
-
-```bash
-# On Windows (PowerShell)
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-
-# On macOS / Linux
-python3 -m venv venv
-source venv/bin/activate
-```
-
-Install all required Python backend and machine learning dependencies:
-
-```bash
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-> **Installed Packages:** `fastapi`, `uvicorn[standard]`, `sqlalchemy`, `pandas`, `numpy`, `scikit-learn`, `statsmodels`, `joblib`, `python-multipart`.
-
----
-
-### Step 3: Generate Dataset
-
-Generate the 250+ product catalog, 2,000 customers, 15 suppliers, warehouse stock records, and 50,000 sales transactions:
-
-```bash
-# Navigate to the data folder from project root
-cd ../data
-python generate_data.py
-```
-
-*Output will confirm generation of `products.csv`, `customers.csv`, `suppliers.csv`, `inventory.csv`, and `sales.csv`.*
-
----
-
-### Step 4: Train Machine Learning Models
-
-Train all 5 machine learning models (Demand Forecasting, Customer Segmentation, Recommendations, Anomaly Detection, Dynamic Pricing):
-
-```bash
-# Navigate to the ml_models folder
-cd ../ml_models
-python train_all.py
-```
-
-*Output will train each model sequentially and save `.joblib` artifacts into `project/ml_models/saved/`:*
-- `demand_forecasts.joblib`
-- `customer_segments.joblib`
-- `recommendations.joblib`
-- `anomaly_detection.joblib`
-- `dynamic_pricing.joblib`
-
----
-
-### Step 5: Launch FastAPI Backend Server
-
-Navigate to the backend directory and launch Uvicorn:
-
-```bash
-cd ../backend
-uvicorn main:app --reload --port 8000
-```
-
-*The backend server will start at `http://localhost:8000`.*
-- **Interactive Swagger Documentation:** [`http://localhost:8000/docs`](http://localhost:8000/docs)
-- **Alternative ReDoc Documentation:** [`http://localhost:8000/redoc`](http://localhost:8000/redoc)
-
-*(Keep this terminal open and running)*
-
----
-
-### Step 6: Frontend Installation & Launch
-
-Open a **new, separate terminal window** and navigate to the frontend directory:
-
-```bash
-cd project/frontend
-```
-
-Install frontend npm dependencies:
-
-```bash
-npm install
-```
-
-Start the Vite development server:
-
-```bash
-npm run dev
-```
-
-*The frontend development server will launch at `http://localhost:5173`.*
-
----
-
-### Step 7: Launch Application
-
-Open your web browser and navigate to:
-
-👉 **[http://localhost:5173](http://localhost:5173)**
-
-The frontend automatically proxies `/api` requests to `http://localhost:8000`. You can now explore all 11 panels, converse with SmartBot v2, restock inventory, inspect data sources, or upload custom CSV datasets!
-
----
-
-## 🧪 Testing & Validation
-
-### Verify Backend Health
-```bash
-# Check root API status
-curl http://localhost:8000/
-
-# Check KPI summary
-curl http://localhost:8000/api/dashboard/summary
-
-# Check SmartBot
-curl -X POST http://localhost:8000/api/chat -H "Content-Type: application/json" -d "{\"message\": \"total revenue\"}"
-```
-
-### Verify Frontend Production Build
-To validate that the frontend builds cleanly without TypeScript or bundling errors:
+Verify the frontend production bundle:
 
 ```bash
 cd project/frontend
 npm run build
 ```
-
----
-
-## 🔐 Environment Variables & Security
-
-| Variable | Default Value | Description |
-|---|---|---|
-| `SMARTMART_API_KEY` | `dev-key` | API key required in the `X-API-Key` request header for administrative endpoints (`/api/upload/reset`, `/api/upload/load-demo`, `/api/ml/retrain`). |
-
-To set a custom API key:
-```bash
-# Windows PowerShell
-$env:SMARTMART_API_KEY="your-secret-production-key"
-uvicorn main:app --reload --port 8000
-
-# Linux / macOS
-export SMARTMART_API_KEY="your-secret-production-key"
-uvicorn main:app --reload --port 8000
-```
-
----
-
-## ❓ Troubleshooting & FAQ
-
-### 1. `ModuleNotFoundError: No module named 'fastapi'`
-Make sure your Python virtual environment is activated before starting the server:
-- Windows: `.\venv\Scripts\Activate.ps1`
-- Linux/Mac: `source venv/bin/activate`
-
-### 2. Frontend shows `Failed to fetch` or empty dashboard
-Ensure the FastAPI backend is running on port 8000 (`http://localhost:8000`). Vite forwards `/api` calls directly to port 8000. Check the terminal running Uvicorn for errors.
-
-### 3. "Model not trained" warning on Forecast or Recommendations panel
-Run the training script to generate missing model artifacts:
-```bash
-python project/ml_models/train_all.py
-```
-Alternatively, log in to the dashboard, open **Data Setup**, and click **"Load Demo Data"**. The backend will automatically train all models.
-
-### 4. Database Locked or Permission Errors
-SmartMart uses SQLite in **WAL (Write-Ahead Logging)** mode. Ensure no external SQLite inspection tools hold exclusive locks on `supermarket.db` or `upload_state.db`.
-
----
-
-## 👥 Contributors & Academic Context
-
-- **Academic Context:** 6th Semester Final Mini Project
-- **Project Name:** AI-Driven Smart Supermarket Management System (SmartMart AI)
-- **Repository:** [riteesh800/smart-supermarket](https://github.com/riteesh800/smart-supermarket)
