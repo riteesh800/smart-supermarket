@@ -199,16 +199,21 @@ const FEATURES = [
 ];
 
 export default function HomePage({ onNavigate, flags, onRefreshFlags }) {
-  const { user, isLoggedIn, logout, updateUserState, oauthNotice } = useAuth();
+  const { user, isLoggedIn, loading: authLoading, logout, updateUserState, oauthNotice } = useAuth();
   const [activeFeatureIndex, setActiveFeatureIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [status, setStatus] = useState(null);
   const [loadingDemo, setLoadingDemo] = useState(false);
   const [demoMessage, setDemoMessage] = useState(null);
+  const [avatarError, setAvatarError] = useState(false);
 
   // Auth Modal State
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialTab, setAuthInitialTab] = useState('login');
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [user?.avatar_url]);
 
   const activeFeature = FEATURES[activeFeatureIndex];
 
@@ -291,7 +296,11 @@ export default function HomePage({ onNavigate, flags, onRefreshFlags }) {
         </div>
 
         <div className="home-auth-bar">
-          {!isLoggedIn ? (
+          {authLoading && !isLoggedIn ? (
+            <div className="auth-loading-chip">
+              <span className="auth-btn-spinner">Checking session...</span>
+            </div>
+          ) : !isLoggedIn ? (
             <div className="auth-btn-group">
               <button
                 type="button"
@@ -312,9 +321,20 @@ export default function HomePage({ onNavigate, flags, onRefreshFlags }) {
             </div>
           ) : (
             <div className="logged-in-profile">
-              <div className="user-avatar-chip">
-                {user?.avatar_url ? (
-                  <img src={user.avatar_url} alt={user.name} className="user-avatar-img" />
+              <button
+                type="button"
+                className="user-avatar-chip user-avatar-chip-btn"
+                onClick={() => openAuth('account')}
+                title="Open account settings"
+              >
+                {user?.avatar_url && !avatarError ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={user.name || 'Account avatar'}
+                    className="user-avatar-img"
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarError(true)}
+                  />
                 ) : (
                   <div className="user-avatar-fallback">
                     {(user?.name || user?.email || 'U').charAt(0).toUpperCase()}
@@ -324,7 +344,7 @@ export default function HomePage({ onNavigate, flags, onRefreshFlags }) {
                   <span className="user-profile-name">{user?.name || 'Account'}</span>
                   <span className="user-profile-email">{user?.email}</span>
                 </div>
-              </div>
+              </button>
               <button
                 type="button"
                 className="btn-auth-logout"

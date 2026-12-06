@@ -27,11 +27,17 @@ def _get_pg_engine(url: str):
 
     is_pooler = ":6543" in clean or "pooler.supabase.com" in clean
 
-    # Try explicit driver prefixes to prevent ModuleNotFoundError
+    # Try explicit driver prefixes to prevent ModuleNotFoundError.
+    # For PgBouncer/Supabase pooler (port 6543), prefer psycopg (v3) first because it
+    # cleanly supports prepare_threshold=None to avoid prepared statement errors (f405).
     candidates = []
     if not clean.startswith("postgresql+"):
-        candidates.append(clean.replace("postgresql://", "postgresql+psycopg2://", 1))
-        candidates.append(clean.replace("postgresql://", "postgresql+psycopg://", 1))
+        if is_pooler:
+            candidates.append(clean.replace("postgresql://", "postgresql+psycopg://", 1))
+            candidates.append(clean.replace("postgresql://", "postgresql+psycopg2://", 1))
+        else:
+            candidates.append(clean.replace("postgresql://", "postgresql+psycopg2://", 1))
+            candidates.append(clean.replace("postgresql://", "postgresql+psycopg://", 1))
     candidates.append(clean)
 
     last_err = None
@@ -43,11 +49,12 @@ def _get_pg_engine(url: str):
             }
             if is_pooler:
                 # Supabase Transaction Pooler (port 6543 / PgBouncer):
-                # Disables prepared statement caching to prevent PgBouncer transaction mode errors (f405),
-                # and uses NullPool to prevent connection pooling conflicts.
+                # Uses NullPool to prevent connection pooling conflicts.
                 from sqlalchemy.pool import NullPool
                 kwargs["poolclass"] = NullPool
-                kwargs["connect_args"] = {"prepare_threshold": None}
+                # prepare_threshold is a psycopg (v3) connect arg; psycopg2 rejects it.
+                if "+psycopg2" not in target:
+                    kwargs["connect_args"] = {"prepare_threshold": None}
             else:
                 kwargs["pool_recycle"] = 300
 
@@ -86,7 +93,7 @@ def _init_engine():
 
 
 engine = _init_engine()
-SessionLocal = sessionmaker(bind=engine)
+SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 Base = declarative_base()
 
 
@@ -218,6 +225,7 @@ class OAuthState(Base):
     nonce = Column(String, nullable=False)
     redirect_uri = Column(String, nullable=False)
     dest = Column(String, default="/")
+    frontend_url = Column(String, nullable=True)
     created_at = Column(Float, nullable=False)
     expires_at = Column(Float, nullable=False)
 
@@ -232,6 +240,15 @@ class AccountLinkingTicket(Base):
     avatar_url = Column(String, nullable=True)
     created_at = Column(Float, nullable=False)
     expires_at = Column(Float, nullable=False)
+
+
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+    token_hash = Column(String, primary_key=True)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(Float, nullable=False)
+    expires_at = Column(Float, nullable=False)
+    used_at = Column(Float, nullable=True)
 
 
 def init_db():

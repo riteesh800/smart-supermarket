@@ -4,7 +4,9 @@ Supports API key authentication, session bearer tokens, and canonical Gmail norm
 Strictly guarantees one account per Gmail ID and isolates data between users.
 """
 
+import hashlib
 import os
+import re
 import sys
 import time
 from typing import Optional
@@ -46,6 +48,21 @@ async def require_api_key(x_api_key: str = Header(default=None, alias="X-API-Key
     return x_api_key
 
 
+def hash_session_token(token: str) -> str:
+    """Hash a raw bearer session token with SHA-256 for secure database storage."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
+    """Extract bearer token from Authorization header (case-insensitive scheme)."""
+    if not authorization:
+        return None
+    raw = authorization.strip()
+    if raw.lower().startswith("bearer "):
+        raw = raw[7:].strip()
+    return raw or None
+
+
 class GuestUser:
     """Represents a temporary unauthenticated guest session isolated from registered users."""
     def __init__(self, guest_id: str):
@@ -79,18 +96,18 @@ def get_current_user(
         close_db = True
 
     try:
-        token = authorization
-        clean_token = token.replace("Bearer ", "").strip() if token else None
+        clean_token = extract_bearer_token(authorization)
 
         # 1. Handle explicit guest tokens (e.g. Bearer guest_...)
         if clean_token and clean_token.startswith("guest_"):
             return GuestUser(clean_token)
 
-        # 2. Check authenticated registered user session
+        # 2. Check authenticated registered user session (supports hashed and legacy raw tokens)
         if clean_token:
             now = time.time()
+            token_hash = hash_session_token(clean_token)
             session = db.query(UserSession).filter(
-                UserSession.token == clean_token,
+                UserSession.token.in_([token_hash, clean_token]),
                 UserSession.expires_at > now
             ).first()
 

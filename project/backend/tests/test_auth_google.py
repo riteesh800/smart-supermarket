@@ -31,7 +31,7 @@ from sqlalchemy.pool import StaticPool
 # Add backend directory to sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from database import Base, get_db, User, UserSession, OAuthAccount, OAuthState, AccountLinkingTicket
+from database import Base, get_db, User, UserSession, OAuthAccount, OAuthState, AccountLinkingTicket, PasswordResetToken
 from main import app
 from routes import auth_routes
 
@@ -58,9 +58,11 @@ app.dependency_overrides[get_db] = override_get_db
 
 @pytest.fixture(autouse=True)
 def setup_and_teardown_db():
+    auth_routes.FAILED_LOGIN_ATTEMPTS.clear()
     Base.metadata.create_all(bind=engine_test)
     yield
     Base.metadata.drop_all(bind=engine_test)
+    auth_routes.FAILED_LOGIN_ATTEMPTS.clear()
 
 
 @pytest.fixture
@@ -527,3 +529,234 @@ def test_database_sub_uniqueness_constraint():
         db.commit()
     db.rollback()
     db.close()
+
+
+# ──────────────────────────── PRODUCTION HARDENING & REGRESSION TESTS ────────────────────────────
+
+@patch("httpx.AsyncClient.post")
+@patch("routes.auth_routes.verify_google_token")
+def test_google_callback_legacy_passwordless_user_auto_links(mock_verify, mock_token_post, client, monkeypatch):
+    """Legacy passwordless Google users without an OAuthAccount row must log in directly, not get locked out."""
+    monkeypatch.setattr(auth_routes, "GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    monkeypatch.setattr(auth_routes, "GOOGLE_CLIENT_SECRET", "test-client-secret")
+
+    db = TestingSessionLocal()
+    legacy_user = User(
+        id="legacy-google-user",
+        email="legacy.google@gmail.com",
+        name="Legacy User",
+        auth_provider="google",
+        password_hash=None,
+        created_at="2026-01-01T00:00:00Z",
+        last_login_at="2026-01-01T00:00:00Z",
+        state_data="{}",
+    )
+    db.add(legacy_user)
+    db.commit()
+    db.close()
+
+    url_resp = client.get("/api/auth/google/url")
+    state = url_resp.json()["state"]
+
+    mock_token_resp = MagicMock()
+    mock_token_resp.status_code = 200
+    mock_token_resp.json.return_value = {"id_token": "valid_token"}
+    mock_token_post.return_value = mock_token_resp
+
+    mock_verify.return_value = {
+        "sub": "google-sub-legacy-999",
+        "email": "legacy.google@gmail.com",
+        "name": "Legacy User",
+        "picture": "https://lh3.googleusercontent.com/avatar/legacy.jpg",
+        "email_verified": True,
+        "iss": "https://accounts.google.com",
+    }
+
+    resp = client.get(f"/api/auth/google/callback?code=legacy_code&state={state}")
+    assert resp.status_code == 302
+    assert "auth_status=success" in resp.headers["location"]
+    assert "auth_token=" in resp.headers["location"]
+
+    db = TestingSessionLocal()
+    linked = db.query(OAuthAccount).filter(OAuthAccount.provider_user_id == "google-sub-legacy-999").first()
+    assert linked is not None
+    assert linked.user_id == "legacy-google-user"
+    db.close()
+
+
+@patch("httpx.AsyncClient.post")
+@patch("routes.auth_routes.verify_google_token")
+def test_google_origin_aware_redirect_and_open_redirect_protection(mock_verify, mock_token_post, client, monkeypatch):
+    """Callback returns to validated localhost/Vercel origin and rejects untrusted redirect origins."""
+    monkeypatch.setattr(auth_routes, "GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    monkeypatch.setattr(auth_routes, "GOOGLE_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setattr(auth_routes, "FRONTEND_URL", "https://smart-supermarket-ten.vercel.app")
+
+    # 1. Trusted localhost origin
+    url_resp = client.get("/api/auth/google/url?frontend_origin=http://localhost:5173")
+    state_local = url_resp.json()["state"]
+
+    # 2. Untrusted external origin -> must fall back to FRONTEND_URL
+    url_resp_evil = client.get("/api/auth/google/url?frontend_origin=https://evil-phisher.example.com")
+    state_evil = url_resp_evil.json()["state"]
+
+    mock_token_resp = MagicMock()
+    mock_token_resp.status_code = 200
+    mock_token_resp.json.return_value = {"id_token": "valid_token"}
+    mock_token_post.return_value = mock_token_resp
+    mock_verify.return_value = {
+        "sub": "google-sub-origin-1",
+        "email": "origin.tester@gmail.com",
+        "name": "Origin Tester",
+        "email_verified": True,
+        "iss": "https://accounts.google.com",
+    }
+
+    r1 = client.get(f"/api/auth/google/callback?code=c1&state={state_local}")
+    assert r1.status_code == 302
+    assert r1.headers["location"].startswith("http://localhost:5173/?auth_status=success")
+
+    r2 = client.get(f"/api/auth/google/callback?code=c2&state={state_evil}")
+    assert r2.status_code == 302
+    assert r2.headers["location"].startswith("https://smart-supermarket-ten.vercel.app/?auth_status=success")
+
+
+@patch("routes.auth_routes.verify_google_token")
+def test_google_direct_endpoint_registers_without_duplicate_crash(mock_verify, client, monkeypatch):
+    """POST /api/auth/google registers new Google user cleanly without duplicate OAuthAccount insert."""
+    monkeypatch.setattr(auth_routes, "GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    mock_verify.return_value = {
+        "sub": "gis-sub-777",
+        "email": "gis.user@gmail.com",
+        "name": "GIS User",
+        "picture": "https://lh3.googleusercontent.com/avatar/gis.jpg",
+        "email_verified": True,
+        "iss": "https://accounts.google.com",
+    }
+
+    resp = client.post("/api/auth/google", json={"id_token": "x" * 30})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "success"
+    assert data["user"]["email"] == "gis.user@gmail.com"
+    assert data["user"]["has_password"] is False
+
+    # Unverified email rejected
+    mock_verify.return_value = {
+        "sub": "gis-sub-888",
+        "email": "unverified.gis@gmail.com",
+        "email_verified": False,
+        "iss": "https://accounts.google.com",
+    }
+    bad = client.post("/api/auth/google", json={"id_token": "x" * 30})
+    assert bad.status_code == 401
+
+
+def test_register_validation_and_duplicate_conflict(client):
+    """Validate email, password rules, confirm_password, and clear 409 conflict responses."""
+    assert client.post("/api/auth/register", json={
+        "email": "bad@.com", "password": "Password123!"
+    }).status_code == 400
+
+    assert client.post("/api/auth/register", json={
+        "email": "valid@example.com", "password": "      "
+    }).status_code == 400
+
+    assert client.post("/api/auth/register", json={
+        "email": "valid@example.com", "password": "Password123!", "confirm_password": "Mismatch!"
+    }).status_code == 400
+
+    ok = client.post("/api/auth/register", json={
+        "name": "Store Owner",
+        "email": "Store.Owner@example.com",
+        "password": "Password123!",
+        "confirm_password": "Password123!",
+    })
+    assert ok.status_code == 200
+    assert ok.json()["user"]["email"] == "store.owner@example.com"
+    assert ok.json()["user"]["has_password"] is True
+
+    dup = client.post("/api/auth/register", json={
+        "name": "Duplicate",
+        "email": "store.owner@example.com",
+        "password": "Password123!",
+    })
+    assert dup.status_code == 409
+
+
+def test_login_rate_limiting_and_account_management(client, monkeypatch):
+    """Test rate-limiting, profile update, set/change password, logout-all, and password reset."""
+    reg = client.post("/api/auth/register", json={
+        "name": "Manager One",
+        "email": "manager@smartmart.io",
+        "password": "InitialPass123!",
+    })
+    assert reg.status_code == 200
+    token = reg.json()["token"]
+
+    # Update profile name
+    prof = client.patch(
+        "/api/auth/profile",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "Senior Manager"},
+    )
+    assert prof.status_code == 200
+    assert prof.json()["user"]["name"] == "Senior Manager"
+
+    # Change password requires correct current password
+    bad_pw = client.post(
+        "/api/auth/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": "Wrong!", "new_password": "UpdatedPass456!"},
+    )
+    assert bad_pw.status_code == 401
+
+    good_pw = client.post(
+        "/api/auth/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": "InitialPass123!", "new_password": "UpdatedPass456!"},
+    )
+    assert good_pw.status_code == 200
+
+    # Logout all revokes session token
+    out_all = client.post("/api/auth/logout-all", headers={"Authorization": f"Bearer {token}"})
+    assert out_all.status_code == 200
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+
+    # Rate limit after 5 failed login attempts
+    for _ in range(5):
+        r = client.post("/api/auth/login", json={"email": "manager@smartmart.io", "password": "WrongPassword"})
+        assert r.status_code == 401
+    r_locked = client.post("/api/auth/login", json={"email": "manager@smartmart.io", "password": "UpdatedPass456!"})
+    assert r_locked.status_code == 429
+
+    # Forgot password returns 503 when email delivery is unconfigured
+    forgot_unconf = client.post("/api/auth/forgot-password", json={"email": "manager@smartmart.io"})
+    assert forgot_unconf.status_code == 503
+
+    # When email delivery IS configured, reset-password works end-to-end
+    auth_routes.FAILED_LOGIN_ATTEMPTS.clear()
+    monkeypatch.setattr(auth_routes, "_is_email_delivery_configured", lambda: True)
+    captured = {}
+
+    def fake_send(to_email, reset_url, reset_token):
+        captured["token"] = reset_token
+        return True
+
+    monkeypatch.setattr(auth_routes, "_send_password_reset_email", fake_send)
+    forgot_ok = client.post("/api/auth/forgot-password", json={"email": "manager@smartmart.io"})
+    assert forgot_ok.status_code == 200
+    assert "token" in captured
+
+    reset_ok = client.post("/api/auth/reset-password", json={
+        "token": captured["token"],
+        "new_password": "ResetSuccess789!",
+    })
+    assert reset_ok.status_code == 200
+
+    # Login with new reset password works
+    final_login = client.post("/api/auth/login", json={
+        "email": "manager@smartmart.io",
+        "password": "ResetSuccess789!",
+    })
+    assert final_login.status_code == 200

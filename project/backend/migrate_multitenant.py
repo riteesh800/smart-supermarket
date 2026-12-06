@@ -139,7 +139,7 @@ def run_multitenant_migration(engine):
 
 
 def _migrate_users_pg(engine):
-    """Ensure users table in PostgreSQL has canonical_email and all modern auth columns."""
+    """Ensure users and oauth_states tables in PostgreSQL have all modern auth columns."""
     columns_to_add = [
         ("canonical_email", "VARCHAR(255)"),
         ("auth_provider", "VARCHAR(64) DEFAULT 'email'"),
@@ -152,42 +152,52 @@ def _migrate_users_pg(engine):
     for col_name, col_type in columns_to_add:
         _run_single_pg(engine, f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col_name} {col_type}")
 
+    _run_single_pg(engine, "ALTER TABLE oauth_states ADD COLUMN IF NOT EXISTS frontend_url VARCHAR(1024)")
     _run_single_pg(engine, "CREATE INDEX IF NOT EXISTS idx_users_canonical_email ON users(canonical_email)")
     _run_single_pg(engine, "CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)")
 
 
 def _migrate_users_sqlite(engine):
-    """Ensure users table in SQLite has canonical_email and all modern auth columns."""
+    """Ensure users and oauth_states tables in SQLite have all modern auth columns."""
     with engine.begin() as conn:
         exists = conn.execute(
             text("SELECT count(*) FROM sqlite_master WHERE type='table' AND name = 'users'")
         ).scalar()
-        if not exists:
-            return
+        if exists:
+            cols_info = conn.execute(text("PRAGMA table_info(users)")).fetchall()
+            col_names = [r[1] for r in cols_info]
 
-        cols_info = conn.execute(text("PRAGMA table_info(users)")).fetchall()
-        col_names = [r[1] for r in cols_info]
+            columns_to_add = [
+                ("canonical_email", "VARCHAR(255)"),
+                ("auth_provider", "VARCHAR DEFAULT 'email'"),
+                ("password_hash", "VARCHAR"),
+                ("avatar_url", "VARCHAR"),
+                ("created_at", "VARCHAR DEFAULT ''"),
+                ("last_login_at", "VARCHAR DEFAULT ''"),
+                ("state_data", "TEXT DEFAULT '{}'"),
+            ]
+            for col_name, col_type in columns_to_add:
+                if col_name not in col_names:
+                    try:
+                        conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_name} {col_type}"))
+                    except Exception as e:
+                        print(f"[-] SQLite notice adding {col_name} to users: {e}")
 
-        columns_to_add = [
-            ("canonical_email", "VARCHAR(255)"),
-            ("auth_provider", "VARCHAR DEFAULT 'email'"),
-            ("password_hash", "VARCHAR"),
-            ("avatar_url", "VARCHAR"),
-            ("created_at", "VARCHAR DEFAULT ''"),
-            ("last_login_at", "VARCHAR DEFAULT ''"),
-            ("state_data", "TEXT DEFAULT '{}'"),
-        ]
-        for col_name, col_type in columns_to_add:
-            if col_name not in col_names:
+            try:
+                conn.execute(text("CREATE INDEX IF NOT EXISTS idx_users_canonical_email ON users(canonical_email)"))
+            except Exception:
+                pass
+
+        oauth_exists = conn.execute(
+            text("SELECT count(*) FROM sqlite_master WHERE type='table' AND name = 'oauth_states'")
+        ).scalar()
+        if oauth_exists:
+            oauth_cols = [r[1] for r in conn.execute(text("PRAGMA table_info(oauth_states)")).fetchall()]
+            if "frontend_url" not in oauth_cols:
                 try:
-                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_name} {col_type}"))
+                    conn.execute(text("ALTER TABLE oauth_states ADD COLUMN frontend_url VARCHAR"))
                 except Exception as e:
-                    print(f"[-] SQLite notice adding {col_name} to users: {e}")
-
-        try:
-            conn.execute(text("CREATE INDEX IF NOT EXISTS idx_users_canonical_email ON users(canonical_email)"))
-        except Exception:
-            pass
+                    print(f"[-] SQLite notice adding frontend_url to oauth_states: {e}")
 
 
 def _canonicalize_existing_emails(engine):

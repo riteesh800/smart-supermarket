@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from './services/api';
 import Sidebar from './components/Sidebar';
 import HomePage from './components/HomePage';
@@ -39,34 +39,33 @@ export default function App() {
   const [active, setActive] = useState('home');
   const [flags, setFlags] = useState(null);
 
-  const refreshFlags = () => {
+  const refreshFlags = useCallback(() => {
     api.getUploadStatus().then(s => {
       setFlags(s.feature_flags || {});
     }).catch(() => {
       setFlags({});
     });
-  };
+  }, []);
 
   useEffect(() => {
     refreshFlags();
+  }, [refreshFlags]);
+
+  const handleFlagsUpdate = useCallback((newFlags) => {
+    setFlags(newFlags);
   }, []);
 
-  function handleFlagsUpdate(newFlags) {
-    setFlags(newFlags);
-  }
-
-  function handleNavigateAfterImport() {
+  const handleNavigateAfterImport = useCallback(() => {
     setActive('dashboard');
     refreshFlags();
-  }
+  }, [refreshFlags]);
 
-  const handleAuthStateChange = (action, user) => {
+  const handleAuthStateChange = useCallback((action) => {
     refreshFlags();
-    if (action === 'login' && user?.state_data?.active_panel && user.state_data.active_panel !== 'home') {
-      // If user had an active panel previously, they can continue or stay on home
-      // We respect user's previous active state if they wish, while defaulting to home on link open
+    if (action === 'logout') {
+      setActive('home');
     }
-  };
+  }, [refreshFlags]);
 
   const mainRef = React.useRef(null);
 

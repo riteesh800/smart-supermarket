@@ -27,8 +27,12 @@ app = FastAPI(
 )
 
 # CORS for frontend (configurable via CORS_ORIGINS)
-cors_origins_raw = os.getenv("CORS_ORIGINS", "*")
-cors_origins = [o.strip() for o in cors_origins_raw.split(",")] if cors_origins_raw != "*" else ["*"]
+cors_origins_raw = os.getenv("CORS_ORIGINS", "*").strip()
+cors_origins = (
+    [o.strip().rstrip("/") for o in cors_origins_raw.split(",") if o.strip()]
+    if cors_origins_raw != "*"
+    else ["*"]
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -75,3 +79,19 @@ def startup():
 @app.get("/")
 def root():
     return {"message": "Smart Supermarket API v3 — Portable Edition", "docs": "/docs"}
+
+
+@app.get("/api/health")
+def health_check():
+    """Lightweight health check verifying API and database connectivity."""
+    from sqlalchemy import text
+    from database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "connected"}
+    except Exception as exc:
+        return {"status": "degraded", "database": "error", "detail": str(exc)}
+    finally:
+        db.close()

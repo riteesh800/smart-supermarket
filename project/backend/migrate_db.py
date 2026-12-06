@@ -12,7 +12,7 @@ import os
 # Ensure backend root is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from database import engine, Base, init_db, OAuthAccount, OAuthState, AccountLinkingTicket, User, UserSession
+from database import engine, Base, init_db, OAuthAccount, OAuthState, AccountLinkingTicket, PasswordResetToken, User, UserSession
 
 def run_migrations():
     print("[*] Running database schema migration for SmartMart AI...")

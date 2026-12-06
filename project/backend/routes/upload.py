@@ -6,7 +6,7 @@ from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException, B
 from fastapi.responses import JSONResponse, FileResponse
 from typing import Optional
 from sqlalchemy.orm import Session
-from sqlalchemy import text
+from sqlalchemy import text, inspect
 import pandas as pd
 import json
 import io
@@ -143,6 +143,12 @@ def get_status(current_user: Optional[User] = Depends(get_current_user), db: Ses
     stats = {}
     cols = {}
     has_data = bool(flags and flags.get("has_data"))
+    inspector = None
+    try:
+        inspector = inspect(db.get_bind())
+    except Exception:
+        inspector = None
+
     for table in ["products", "customers", "sales", "inventory", "suppliers"]:
         try:
             if has_data:
@@ -150,10 +156,20 @@ def get_status(current_user: Optional[User] = Depends(get_current_user), db: Ses
                 stats[table] = count or 0
             else:
                 stats[table] = 0
-            col_res = db.execute(text(f"PRAGMA table_info({table})")).fetchall()
-            cols[table] = [row[1] for row in col_res if row[1] != "user_id"] if col_res else []
         except Exception:
+            try:
+                db.rollback()
+            except Exception:
+                pass
             stats[table] = 0
+
+        try:
+            if inspector is not None:
+                col_info = inspector.get_columns(table)
+                cols[table] = [c["name"] for c in col_info if c.get("name") != "user_id"]
+            else:
+                cols[table] = []
+        except Exception:
             cols[table] = []
     return {
         "feature_flags": flags,
