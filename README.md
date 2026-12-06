@@ -219,16 +219,16 @@ flowchart TB
 
 - **Use & Why Needed:** Gives store leadership an instant real-time health snapshot in one screen without digging through individual operational tabs.
 - **Exact Math & Basis (`routes/ml.py` -> `/api/dashboard/summary`):**
-  - **Total Revenue:** $\sum \text{sales.total\_price}$
-  - **Total Wholesale Cost:** $\sum \left(\text{sales.quantity} \times \text{COALESCE}(\text{products.cost},\ \text{products.price} \times 0.55,\ \text{sales.unit\_price} \times 0.55,\ 0)\right)$
+  - **Total Revenue:** $\sum \text{sales.total price}$
+  - **Total Wholesale Cost:** $\sum (\text{quantity} \times \text{COALESCE}(\text{cost},\ \text{price} \times 0.55,\ \text{unit price} \times 0.55,\ 0))$
     *(When wholesale `cost` is missing from uploaded CSVs, SmartMart assumes a 55% COGS baseline = 45% retail markup.)*
   - **Total Gross Profit:** $\text{Total Revenue} - \text{Total Cost}$
   - **Gross Profit Margin %:** $\frac{\text{Total Profit}}{\text{Total Revenue}} \times 100$
-  - **Total Transactions & Baskets:** $\text{COUNT}(\text{sales})$ and $\text{COUNT}(\text{DISTINCT basket\_id})$
-  - **Average Transaction Value (ATV):** $\text{AVG}(\text{sales.total\_price})$
+  - **Total Transactions & Baskets:** $\text{COUNT}(\text{sales})$ and $\text{COUNT}(\text{DISTINCT basket id})$
+  - **Average Transaction Value (ATV):** $\text{AVG}(\text{sales.total price})$
   - **Average Basket Value (ABV):** $\frac{\text{Total Revenue}}{\text{Total Baskets}}$
-  - **Low Stock Alerts:** $\text{COUNT}(*)$ where $\text{current\_stock} \le \text{reorder\_point}$
-  - **Top Category:** $\arg\max_{\text{category}} \sum \text{sales.total\_price}$
+  - **Low Stock Alerts:** $\text{COUNT}(*)$ where $\text{current stock} \le \text{reorder point}$
+  - **Top Category:** $\arg\max_{\text{category}} \sum \text{sales.total price}$
 
 ---
 
@@ -238,23 +238,38 @@ flowchart TB
 - **Sub-Features, Math & Decision Basis (`routes/inventory.py`, `InventoryPanel.jsx`, `dynamic_pricing.py`, `chatbot.py`):**
 
   1. **Stock Fill Percentage & Visual Status Color (`InventoryPanel.jsx`):**
-     $$\text{Stock Fill \%} = \text{clamp}\left(\text{round}\left(\frac{\text{current\_stock}}{\max(1,\ \text{max\_stock})} \times 100\right),\ 0,\ 100\right)$$
-     - **Red (Critical / Low):** $\text{current\_stock} \le \text{reorder\_point}$
-     - **Amber (Warning Buffer):** $\text{reorder\_point} < \text{current\_stock} \le 1.5 \times \text{reorder\_point}$
-     - **Green (Healthy):** $\text{current\_stock} > 1.5 \times \text{reorder\_point}$
+
+```math
+\text{Stock Fill \%} = \text{clamp}\left(\text{round}\left(\frac{\text{current stock}}{\max(1,\ \text{max stock})} \times 100\right),\ 0,\ 100\right)
+```
+
+     - **Red (Critical / Low):** `current_stock <= reorder_point`
+     - **Amber (Warning Buffer):** `reorder_point < current_stock <= 1.5 * reorder_point`
+     - **Green (Healthy):** `current_stock > 1.5 * reorder_point`
 
   2. **Low-Stock Alerts & 1-Click Restocking (`/api/inventory/low-stock`, `/api/inventory/restock/{product_id}`):**
-     - **Trigger Condition:** $\text{current\_stock} \le \text{reorder\_point}$
-     - **Deficit Basis:** $\text{Shortage} = \text{reorder\_point} - \text{current\_stock}$
+     - **Trigger Condition:** `current_stock <= reorder_point`
+     - **Deficit Basis:** $\text{Shortage} = \text{reorder point} - \text{current stock}$
      - **Restock Cap Math:** Adds `+50` units (default) capped at warehouse shelf capacity:
-       $$\text{new\_stock} = \min(\text{max\_stock},\ \text{current\_stock} + \text{quantity})$$
+
+```math
+\text{new stock} = \min(\text{max stock},\ \text{current stock} + \text{quantity})
+```
+
        and updates `last_restock_date` to today's date.
 
   3. **Perishable Expiry Monitoring (`/api/inventory/expiring-soon`):**
      - **Basis:** Combines each product's `shelf_life_days` (`products` table) with its `last_restock_date` (`inventory` table).
      - **Exact Math:**
-       $$\text{Days Since Restock} = \text{CurrentDate} - \text{last\_restock\_date}$$
-       $$\text{Days Remaining} = \text{shelf\_life\_days} - \text{Days Since Restock}$$
+
+```math
+\text{Days Since Restock} = \text{CurrentDate} - \text{last restock date}
+```
+
+```math
+\text{Days Remaining} = \text{shelf life days} - \text{Days Since Restock}
+```
+
      - **Filter Window:** Surfaces items where $-30 < \text{Days Remaining} \le 7$ days (in SmartBot's `expiring` query: $\le 14$ days).
      - **Classification:** Items with $\text{Days Remaining} < 0$ are flagged red as **Expired** (`-|days|d`); items $0\text{--}7$ days are flagged amber as **Expiring Soon** for immediate clearance discounting or FIFO shelf rotation.
 
@@ -262,19 +277,39 @@ flowchart TB
      - **Use:** Detects stagnant/slow-moving inventory ("dead stock") that sits unsold in the warehouse or risks expiring before selling through, so managers can liquidate it via clearance markdowns and free up cash flow and shelf space.
      - **How Dead Stock / Stagnant & Overstocked Inventory Is Calculated (Multi-Factor Basis):**
        1. **Average Daily Sales Velocity ($\bar{v}$):**
-          $$\bar{v} = \frac{\sum \text{quantity sold}}{\max(1,\ t_{\max} - t_{\min}\ \text{in days})}$$
+
+```math
+\bar{v} = \frac{\sum \text{quantity sold}}{\max(1,\ t_{\max} - t_{\min}\ \text{in days})}
+```
+
        2. **30-Day Recent Velocity ($Q_{30}$):** Sum of units sold in the latest 30-day window ($t \ge t_{\max} - 30\text{ days}$).
        3. **Days of Stock Coverage (Run-Out / Stagnation Horizon):**
-          $$\text{Days of Stock} = \begin{cases} \dfrac{\text{current\_stock}}{\bar{v}}, & \text{if } \bar{v} > 0 \\ 999 \text{ (stagnant / zero movement)}, & \text{if } \bar{v} = 0 \end{cases}$$
+
+```math
+\text{Days of Stock} = \begin{cases} \dfrac{\text{current stock}}{\bar{v}}, & \text{if } \bar{v} > 0 \\ 999 \text{ (stagnant / zero movement)}, & \text{if } \bar{v} = 0 \end{cases}
+```
+
        4. **Dead-Stock / Overstock Clearance Trigger Rules:**
           - **Overstocked + Slowing Demand Trigger:**
-            $$\text{current\_stock} > 3 \times \text{reorder\_point} \quad \text{AND} \quad Q_{30} < 15 \times \bar{v}$$
+
+```math
+\text{current stock} > 3 \times \text{reorder point} \quad \text{AND} \quad Q_{30} < 15 \times \bar{v}
+```
+
             Calculates a progressive markdown percentage between **5% and 20%**:
-            $$\text{discount} = \min\left(0.20,\ \max\left(0.05,\ \left(\frac{\text{current\_stock}}{\max(1,\ 3 \times \text{reorder\_point})} - 1\right) \times 0.10\right)\right)$$
+
+```math
+\text{discount} = \min\left(0.20,\ \max\left(0.05,\ \left(\frac{\text{current stock}}{\max(1,\ 3 \times \text{reorder point})} - 1\right) \times 0.10\right)\right)
+```
+
           - **Perishable Dead-Stock Risk Trigger:**
-            $$\text{shelf\_life\_days} \le 7 \quad \text{AND} \quad \text{Days of Stock} > 14$$
-            Applies an immediate **15% clearance markdown** ($\text{Suggested Price} = 0.85 \times \text{current\_price}$) because current stock will outlast shelf life at current velocity.
-          - **Slowest Sellers Ranking (`worst_sellers` in SmartBot):** Ranks SKUs ascending by $\sum \text{total\_price}$ and $\sum \text{quantity}$ (`ORDER BY revenue ASC`) to surface lowest-velocity products per time period.
+
+```math
+\text{shelf life days} \le 7 \quad \text{AND} \quad \text{Days of Stock} > 14
+```
+
+            Applies an immediate **15% clearance markdown** ($\text{Suggested Price} = 0.85 \times \text{current price}$) because current stock will outlast shelf life at current velocity.
+          - **Slowest Sellers Ranking (`worst_sellers` in SmartBot):** Ranks SKUs ascending by $\sum \text{total price}$ and $\sum \text{quantity}$ (`ORDER BY revenue ASC`) to surface lowest-velocity products per time period.
 
   5. **Stock by Category & Product Catalog Creation (`/api/inventory/by-category`, `POST /api/inventory`):**
      - Aggregates `COUNT(*)`, `SUM(current_stock)`, `ROUND(AVG(current_stock), 1)`, and `low_stock_count` per category.
@@ -298,13 +333,22 @@ flowchart TB
 - **Exact Math & Basis (`routes/sales.py` & `SalesHeatmapPanel.jsx`):**
   - **7 $\times$ 24 Hourly Footfall Heatmap (`/api/sales/hourly-heatmap`):**
     - Extracts `day_of_week` ($0\text{--}6$, Sun–Sat) and `hour` ($0\text{--}23$) dialect-safely (`EXTRACT(DOW/HOUR ...)` on PostgreSQL; `strftime('%w'/'%H', ...)` on SQLite).
-    - Normalizes cell intensity as $\text{intensity} = \frac{\text{cell\_sales\_count}}{\max(\text{all cells})}$, mapping across 6 color tiers ($>0.8$, $>0.6$, $>0.4$, $>0.2$, $>0.05$, $\le 0.05$).
-    - Identifies the peak 3-hour rush window centered on $\arg\max_h \sum_{\text{day}} \text{sales\_count}(d, h)$.
+    - Normalizes cell intensity as $\text{intensity} = \frac{\text{cell sales count}}{\max(\text{all cells})}$, mapping across 6 color tiers ($>0.8$, $>0.6$, $>0.4$, $>0.2$, $>0.05$, $\le 0.05$).
+    - Identifies the peak 3-hour rush window centered on $\arg\max_h \sum_{\text{day}} \text{sales count}(d, h)$.
   - **Payment Method Breakdown (`/api/sales/payment-breakdown`):** Groups by `payment_method` (UPI, Credit Card, Debit Card, Cash, Digital Wallet) to report transaction count, total revenue, and average ticket size (`AVG(total_price)`).
   - **Category Profit Margin Analysis (`/api/sales/profit-margins`):**
-    $$\text{Category Cost} = \sum \left(\text{quantity} \times \text{COALESCE}(\text{cost},\ \text{price} \times 0.55,\ \text{unit\_price} \times 0.55,\ 0)\right)$$
-    $$\text{Category Profit} = \sum \text{total\_price} - \text{Category Cost}$$
-    $$\text{Margin \%} = \frac{\text{Category Profit}}{\text{Category Revenue}} \times 100$$
+
+```math
+\text{Category Cost} = \sum \left(\text{quantity} \times \text{COALESCE}(\text{cost},\ \text{price} \times 0.55,\ \text{unit price} \times 0.55,\ 0)\right)
+```
+
+```math
+\text{Category Profit} = \sum \text{total price} - \text{Category Cost}
+```
+
+```math
+\text{Margin \%} = \frac{\text{Category Profit}}{\text{Category Revenue}} \times 100
+```
 
 ---
 
@@ -313,9 +357,9 @@ flowchart TB
 - **Use & Why Needed:** Acquiring new shoppers costs more than retaining existing ones. Dividing customers into behavioral segments allows targeted loyalty rewards for VIPs and automated win-back offers before high-value shoppers churn.
 - **Exact Math & Basis (`customer_segmentation.py` & `routes/customers.py`):**
   - **RFM Extraction:** Computed from `sales` using `reference_date = max(sales.date)`:
-    - **Recency ($R$):** $(t_{\text{ref}} - t_{\text{last\_purchase}})$ in days (lower = more recent).
-    - **Frequency ($F$):** $\text{COUNT}(\text{DISTINCT sale\_id})$ per customer.
-    - **Monetary ($M$):** $\sum \text{total\_price}$ per customer.
+    - **Recency ($R$):** $(t_{\text{ref}} - t_{\text{last purchase}})$ in days (lower = more recent).
+    - **Frequency ($F$):** $\text{COUNT}(\text{DISTINCT sale id})$ per customer.
+    - **Monetary ($M$):** $\sum \text{total price}$ per customer.
   - **K-Means Behavioral Clustering:** Scales $(R, F, M)$ with `StandardScaler` ($\mu = 0, \sigma = 1$), fits `KMeans(n_clusters=min(5, n_samples), random_state=42, n_init=10)`, sorts clusters descending by average monetary value, and assigns labels: `Champions`, `Loyal Customers`, `Potential`, `At Risk`, and `Lost`.
   - **Demographic Buckets (`/api/customers/demographics`):** Groups shoppers into age cohorts (`18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65+`, `Unknown`), gender distribution, membership tier hierarchy (`Platinum`, `Gold`, `Silver`, `Bronze`), and preferred store sections.
   - **Monthly Active Customer Retention (`/api/customers/retention`):** Tracks `COUNT(DISTINCT customer_id)`, `COUNT(DISTINCT basket_id)`, and `SUM(total_price)` per calendar month.
@@ -354,9 +398,19 @@ flowchart TB
     - Minimum pair frequency: $\max(1,\ \lfloor 0.0008 \times N_{\text{baskets}} \rfloor)$
     - Minimum rule confidence: $0.03$ ($3\%$)
   - **Association Metrics:**
-    $$\text{Support}(A \rightarrow B) = \frac{\text{count}(A \cap B)}{N_{\text{baskets}}}$$
-    $$\text{Confidence}(A \rightarrow B) = \frac{\text{count}(A \cap B)}{\text{count}(A)}$$
-    $$\text{Lift}(A \rightarrow B) = \frac{\text{Confidence}(A \rightarrow B)}{\text{count}(B) / N_{\text{baskets}}}$$
+
+```math
+\text{Support}(A \rightarrow B) = \frac{\text{count}(A \cap B)}{N_{\text{baskets}}}
+```
+
+```math
+\text{Confidence}(A \rightarrow B) = \frac{\text{count}(A \cap B)}{\text{count}(A)}
+```
+
+```math
+\text{Lift}(A \rightarrow B) = \frac{\text{Confidence}(A \rightarrow B)}{\text{count}(B) / N_{\text{baskets}}}
+```
+
   - Rules are sorted descending by **Lift** (values $> 1.0$ confirm positive co-purchase affinity beyond random chance).
 
 ---
@@ -367,17 +421,23 @@ flowchart TB
 - **Exact Decision Rules & Math (`dynamic_pricing.py`):**
   - Computes 30-day recent demand ($Q_{30}$), historical average daily velocity ($\bar{v}$), and `days_remaining = current_stock / avg_daily`:
     1. **Scarcity Markup (`Increase`, +5% to +15%, confidence `0.80`):**
-       When $\text{stock} \le \text{reorder\_point}$ and $Q_{30} > 20 \cdot \bar{v}$:
-       $$\text{increase} = \min\left(0.15,\ \max\left(0.05,\ 1 - \frac{\text{stock}}{\max(1,\ \text{reorder\_point})}\right)\right)$$
+       When $\text{stock} \le \text{reorder point}$ and $Q_{30} > 20 \cdot \bar{v}$:
+
+```math
+\text{increase} = \min\left(0.15,\ \max\left(0.05,\ 1 - \frac{\text{stock}}{\max(1,\ \text{reorder point})}\right)\right)
+```
     2. **Stockout-Imminent Premium (`Increase`, +12%, confidence `0.85`):**
-       When $\text{days\_remaining} < 7$ and $Q_{30} > 25 \cdot \bar{v}$ $\implies$ $\text{price} \times 1.12$.
+       When $\text{days remaining} < 7$ and $Q_{30} > 25 \cdot \bar{v}$ $\implies$ $\text{price} \times 1.12$.
     3. **Dead-Stock / Overstock Clearance (`Decrease`, -5% to -20%, confidence `0.75`):**
-       When $\text{stock} > 3 \cdot \text{reorder\_point}$ and $Q_{30} < 15 \cdot \bar{v}$:
-       $$\text{decrease} = \min\left(0.20,\ \max\left(0.05,\ \left(\frac{\text{stock}}{\max(1,\ 3 \cdot \text{reorder\_point})} - 1\right) \times 0.10\right)\right)$$
+       When $\text{stock} > 3 \cdot \text{reorder point}$ and $Q_{30} < 15 \cdot \bar{v}$:
+
+```math
+\text{decrease} = \min\left(0.20,\ \max\left(0.05,\ \left(\frac{\text{stock}}{\max(1,\ 3 \cdot \text{reorder point})} - 1\right) \times 0.10\right)\right)
+```
     4. **Perishable Expiry Clearance (`Decrease`, -15%, confidence `0.70`):**
-       When $\text{shelf\_life\_days} \le 7$ and $\text{days\_remaining} > 14$ $\implies$ $\text{price} \times 0.85$.
+       When $\text{shelf life days} \le 7$ and $\text{days remaining} > 14$ $\implies$ $\text{price} \times 0.85$.
     5. **Equilibrium (`Hold`, 0%, confidence `0.50`):** Otherwise holds current price.
-  - Suggestions are sorted by $|\text{price\_change\_pct}|$ descending.
+  - Suggestions are sorted by $|\text{price change pct}|$ descending.
 
 ---
 
@@ -386,10 +446,17 @@ flowchart TB
 - **Use & Why Needed:** Catches POS register crashes, power/network outages (sudden drops), cashier scanning errors, bulk wholesale sweeps, or viral surges (sudden spikes) that distort averages.
 - **Exact Math & Features (`anomaly_detection.py`):**
   - Aggregates daily metrics: `total_sales`, `total_quantity`, `num_transactions`, `unique_products`, plus 7-day rolling baseline:
-    $$\text{sales\_7d\_avg}_t = \frac{1}{\min(7, t)} \sum_{i=\max(1, t-6)}^{t} \text{total\_sales}_i$$
-    $$\text{sales\_deviation}_t = \text{total\_sales}_t - \text{sales\_7d\_avg}_t$$
+
+```math
+\text{7d avg sales}_t = \frac{1}{\min(7, t)} \sum_{i=\max(1, t-6)}^{t} \text{total sales}_i
+```
+
+```math
+\text{sales deviation}_t = \text{total sales}_t - \text{7d avg sales}_t
+```
+
   - Fits `IsolationForest(contamination=0.05, random_state=42, n_estimators=100)` across `[total_sales, total_quantity, num_transactions, sales_deviation, unique_products]` (minimum 5 days required; falls back to `contamination='auto'` if needed).
-  - **Classification:** `anomaly_score == -1` flags an outlier as **Spike** ($\text{sales\_deviation} > 0$) or **Drop** ($\le 0$), with severity **High** if $|\text{sales\_deviation}| > \text{median}(|\text{deviations}|)$, else **Medium**.
+  - **Classification:** `anomaly_score == -1` flags an outlier as **Spike** ($\text{sales deviation} > 0$) or **Drop** ($\le 0$), with severity **High** if $|\text{sales deviation}| > \text{median}(|\text{deviations}|)$, else **Medium**.
 
 ---
 
